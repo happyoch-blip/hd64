@@ -226,7 +226,7 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
 <div class="login" id="login" hidden>
   <form class="lcard" id="loginForm" autocomplete="off">
     <h2>효덕초 6학년 4반<br>작가 프로젝트</h2>
-    <p class="note">내 이름과 고유번호 4자리를 넣으면, 이 컴퓨터에서 하던 작업을 이어서 할 수 있어요.</p>
+    <p class="note" id="lgNote">내 이름과 고유번호 4자리를 넣으면, 이 컴퓨터에서 하던 작업을 이어서 할 수 있어요.</p>
     <label class="f"><span>이름</span><input type="text" id="lgName" maxlength="20" required></label>
     <label class="f"><span>고유번호 4자리</span><input type="password" id="lgCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
     <p class="warn" id="lgMsg" style="min-height:1.4em;margin:0 0 6px;font-size:14px"></p>
@@ -521,10 +521,21 @@ let S=DEF();
 /* 로그인: 이름 + 고유번호 4자리 → 이 브라우저 안의 학생별 저장 칸 */
 let ME=null,KEY=null;
 const slot=(n,c)=>'g64:'+n.trim()+':'+c;
+/* 선생님 구글 드라이브 저장소(Apps Script 웹 앱) 주소. 비어 있으면 이 컴퓨터에만 저장 */
+const API_URL='';
+const CLOUD=!!API_URL;
+async function api(action,payload){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},payload))});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+let CS={state:'',at:null,timer:0,busy:false,dirty:false};
+function cloudData(){const c=JSON.parse(JSON.stringify(S));c.owner={name:ME.name};return c}
+async function cloudSave(){if(!CLOUD||!ME)return true;if(CS.busy){CS.dirty=true;return false}CS.busy=true;CS.dirty=false;CS.state='saving';meBar();
+ try{const r=await api('save',{name:ME.name,code:ME.code,data:cloudData()});if(!r.ok)throw new Error(r.error);CS.state='ok';CS.at=new Date();return true}
+ catch(e){CS.state='fail';clearTimeout(CS.timer);CS.timer=setTimeout(cloudSave,30000);return false}
+ finally{CS.busy=false;meBar();if(CS.dirty)queueCloud()}}
+let cqT=0;function queueCloud(){if(!CLOUD)return;clearTimeout(cqT);cqT=setTimeout(cloudSave,2500)}
 try{const ss=JSON.parse(sessionStorage.getItem('g64-me')||'null');if(ss&&ss.name&&/^\d{4}$/.test(ss.code)){ME=ss;KEY=slot(ss.name,ss.code);const raw=localStorage.getItem(KEY);S=norm(raw?JSON.parse(raw):{author:ss.name})}}catch(e){}
 let saveT=0;
 let lastSave=null;
-function persist(){if(!KEY)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{S.owner=ME;S.savedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(S));lastSave=new Date();meBar()}catch(e){try{const c=JSON.parse(JSON.stringify(S));c.w.forEach(w=>w.img=null);c.cover.img=null;c.cover.photo=null;localStorage.setItem(KEY,JSON.stringify(c));toast('그림은 브라우저에 다 저장되지 않아요. 작업 파일을 받아 두세요.')}catch(e2){}}},500)}
+function persist(){if(!KEY)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{S.owner=ME;S.savedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(S));lastSave=new Date();meBar()}catch(e){if(!CLOUD)try{const c=JSON.parse(JSON.stringify(S));c.w.forEach(w=>w.img=null);c.cover.img=null;c.cover.photo=null;localStorage.setItem(KEY,JSON.stringify(c));toast('그림은 브라우저에 다 저장되지 않아요. 작업 파일을 받아 두세요.')}catch(e2){}}queueCloud()},500)}
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)}
 
@@ -1041,23 +1052,42 @@ if(!window.claude)$('printPdf').hidden=false;
 /* 로그인 / 로그아웃 */
 function ask(msg,yes='확인'){return new Promise(r=>{$('mText').textContent=msg;$('mYes').textContent=yes;$('modal').hidden=false;const done=v=>{$('modal').hidden=true;r(v)};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false);$('mYes').focus()})}
 function meBar(){const b=$('meBar');if(!ME){b.innerHTML='';return}
- const t=lastSave?`${String(lastSave.getHours()).padStart(2,'0')}:${String(lastSave.getMinutes()).padStart(2,'0')} 저장됨`:'';
+ const hm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+ const t=CLOUD?(CS.state==='saving'?'드라이브에 저장 중…':CS.state==='fail'?'<span style="color:#b4001e">저장 실패 · 인터넷 확인</span>':CS.at?`드라이브에 저장됨 ${hm(CS.at)}`:''):(lastSave?`${hm(lastSave)} 저장됨`:'');
  b.innerHTML=`<span><b>${esc(ME.name)}</b> 작가 · ${t}</span><button class="btn sm" id="meSave" type="button">작업 파일 받기</button><button class="btn sm" id="meOut" type="button">로그아웃</button>`;
  $('meSave').onclick=saveWork;$('meOut').onclick=logout}
+if(CLOUD){$('lgNote').textContent='내 이름과 고유번호 4자리를 넣으면, 어느 컴퓨터에서든 하던 작업을 이어서 할 수 있어요. 처음 넣은 번호가 내 번호가 돼요.'}
 function showLogin(){$('login').hidden=false;$('lgMsg').textContent='';setTimeout(()=>$('lgName').focus(),50)}
 function readLogin(){const n=$('lgName').value.trim(),c=$('lgCode').value.trim();if(!n){$('lgMsg').textContent='이름을 써 주세요.';return null}if(!/^\d{4}$/.test(c)){$('lgMsg').textContent='고유번호는 숫자 4자리예요.';return null}return {name:n,code:c}}
 function enter(me,data){ME=me;KEY=slot(me.name,me.code);try{sessionStorage.setItem('g64-me',JSON.stringify(me))}catch(e){}
  S=norm(data);if(!S.author)S.author=me.name;applyState();$('login').hidden=true;lastSave=null;meBar();persist();$('lgCode').value=''}
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();const me=readLogin();if(!me)return;let raw=null;try{raw=localStorage.getItem(slot(me.name,me.code))}catch(_){}
- enter(me,raw?JSON.parse(raw):{author:me.name});toast(raw?`${me.name} 작가님, 하던 작업을 불러왔어요.`:`${me.name} 작가님, 새 책을 시작해요.`)});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const me=readLogin();if(!me)return;let raw=null;try{raw=localStorage.getItem(slot(me.name,me.code))}catch(_){}
+ const local=raw?JSON.parse(raw):null;
+ if(CLOUD){const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;$('lgMsg').textContent='불러오는 중…';
+  try{const r=await api('load',{name:me.name,code:me.code});
+   if(!r.ok){$('lgMsg').textContent=r.error==='code'?'고유번호가 맞지 않아요. 처음 정한 번호를 넣어 주세요. (같은 이름의 친구가 있으면 이름 뒤에 글자를 붙여요)':'다시 확인해 주세요.';btn.disabled=false;return}
+   const srv=r.data;const useLocal=local&&(!srv||(local.savedAt||'')>(srv.savedAt||''));
+   enter(me,useLocal?local:(srv||{author:me.name}));CS.at=r.savedAt?new Date(r.savedAt):null;CS.state=r.savedAt?'ok':'';meBar();
+   if(useLocal||!srv)cloudSave();
+   toast(srv||local?`${me.name} 작가님, 하던 작업을 불러왔어요.`:`${me.name} 작가님, 새 책을 시작해요.`)}
+  catch(err){if(!await ask('선생님 드라이브에 연결하지 못했어요. 인터넷이 다시 되면 자동으로 드라이브에 저장돼요. 이 컴퓨터에 있는 작업으로 시작할까요?','시작하기')){btn.disabled=false;$('lgMsg').textContent='';return}
+   enter(me,local||{author:me.name});CS.state='fail';meBar();clearTimeout(CS.timer);CS.timer=setTimeout(cloudSave,30000)}
+  btn.disabled=false;$('lgMsg').textContent='';return}
+ enter(me,local||{author:me.name});toast(raw?`${me.name} 작가님, 하던 작업을 불러왔어요.`:`${me.name} 작가님, 새 책을 시작해요.`)});
 $('lgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const me=readLogin();if(!me)return;
  let o;try{o=await readJsonFile(f)}catch(_){$('lgMsg').textContent='작업 파일이 아니에요.';return}
  if(o.owner&&(o.owner.name!==me.name||o.owner.code!==me.code)){if(!await ask(`이 파일은 ${o.owner.name}(${o.owner.code})의 작업이에요. ${me.name}의 작업으로 불러올까요?`,'불러오기'))return}
- enter(me,o);toast('작업 파일을 불러왔어요.')};
-async function logout(){clearTimeout(saveT);try{if(KEY){S.owner=ME;localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}
- if(!await ask('로그아웃할까요? 다른 컴퓨터에서 이어 하려면 먼저 작업 파일을 받아 두세요.','로그아웃'))return;
+ if(CLOUD){try{const r=await api('load',{name:me.name,code:me.code});if(!r.ok&&r.error==='code'){$('lgMsg').textContent='고유번호가 맞지 않아요.';return}}catch(_){}}
+ enter(me,o);cloudSave();toast('작업 파일을 불러왔어요.')};
+async function logout(){clearTimeout(saveT);try{if(KEY){S.owner=ME;S.savedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}
+ if(CLOUD){clearTimeout(cqT);const ok=await cloudSave();if(!ok&&!await ask('선생님 드라이브에 아직 저장하지 못했어요. 그래도 로그아웃할까요? (작업은 이 컴퓨터에는 남아 있어요)','로그아웃'))return}
+ else if(!await ask('로그아웃할까요? 다른 컴퓨터에서 이어 하려면 먼저 작업 파일을 받아 두세요.','로그아웃'))return;
+ clearTimeout(CS.timer);CS={state:'',at:null,timer:0,busy:false,dirty:false};
  ME=null;KEY=null;try{sessionStorage.removeItem('g64-me')}catch(e){}S=DEF();applyState();meBar();location.hash='#step-1';showLogin()}
 if(!ME)showLogin();else meBar();
+window.addEventListener('beforeunload',e=>{if(CLOUD&&ME&&(CS.busy||CS.state==='fail'||cqT&&CS.state!=='ok')){e.preventDefault();e.returnValue=''}});
+// 새로고침했을 때: 드라이브가 더 새로우면 드라이브 것으로
+if(CLOUD&&ME)(async()=>{try{const r=await api('load',{name:ME.name,code:ME.code});if(r.ok){if(r.data&&(r.data.savedAt||'')>(S.savedAt||'')){S=norm(r.data);applyState()}CS.at=r.savedAt?new Date(r.savedAt):null;CS.state=r.savedAt?'ok':'';meBar();if(!r.data||(S.savedAt||'')>(r.data.savedAt||''))cloudSave()}}catch(_){CS.state='fail';meBar()}})();
 (async()=>{let ch=0;for(const w of S.w){if(w.img&&!w.imgR){w.imgR=await imgRatio(w.img);ch=1}}if(ch){persist();refresh(1)}})();
 refresh(1);route();
 }
