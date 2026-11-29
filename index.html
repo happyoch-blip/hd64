@@ -41,7 +41,7 @@ a{color:inherit}
 .card h3{font-size:20px;margin-bottom:10px}
 label.f{display:block;margin-bottom:12px}
 label.f>span{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
-input[type=text],input[type=date],input[type=number],select,textarea{width:100%;border:1.5px solid var(--line);background:light-dark(#fff,#1a1f2c);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{width:100%;border:1.5px solid var(--line);background:light-dark(#fff,#1a1f2c);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
 textarea{resize:vertical;line-height:1.7}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
@@ -99,6 +99,17 @@ ol.guide>li{margin-bottom:14px}
 ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
 .kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:15px;margin:6px 0}
 .kv dt{color:var(--sub)}.kv dd{margin:0}
+.login{position:fixed;inset:0;z-index:60;background:var(--pen);display:grid;place-items:center;padding:16px;overflow:auto}
+.login[hidden],.modal[hidden]{display:none}
+.lcard{width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:20px;padding:26px 22px;box-shadow:0 12px 40px rgba(31,42,68,.25)}
+.lcard h2{font-size:30px;margin-bottom:8px}
+.lfile{border-top:1px dashed var(--line);margin-top:18px;padding-top:14px;display:grid;gap:8px;justify-items:start}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:16px}
+.mcard{width:min(440px,100%);background:var(--card);color:var(--ink);border-radius:16px;padding:20px}
+.me{position:absolute;right:max(4vw,16px);top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;z-index:2;font-size:15px}
+.me b{font-family:Jua;font-weight:400;font-size:17px}
+.me .sm{min-height:36px;padding:6px 12px;font-size:15px;background:rgba(255,255,255,.7);color:var(--navy);border:0}
+@media(max-width:700px){.me{position:static;justify-content:flex-start;margin:4px 0 10px}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 #measure{position:absolute;left:-30000px;top:0}
@@ -212,10 +223,24 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
 </style>
 </head>
 <body>
+<div class="login" id="login" hidden>
+  <form class="lcard" id="loginForm" autocomplete="off">
+    <h2>효덕초 6학년 4반<br>작가 프로젝트</h2>
+    <p class="note">내 이름과 고유번호 4자리를 넣으면, 이 컴퓨터에서 하던 작업을 이어서 할 수 있어요.</p>
+    <label class="f"><span>이름</span><input type="text" id="lgName" maxlength="20" required></label>
+    <label class="f"><span>고유번호 4자리</span><input type="password" id="lgCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+    <p class="warn" id="lgMsg" style="min-height:1.4em;margin:0 0 6px;font-size:14px"></p>
+    <button class="btn pen" type="submit" style="width:100%;justify-content:center">시작하기</button>
+    <div class="lfile"><span class="note">다른 컴퓨터에서 하던 작업이면 이름과 번호를 넣은 뒤 작업 파일을 골라요.</span>
+      <label class="btn alt sm" for="lgFile">작업 파일로 시작하기</label><input type="file" id="lgFile" accept=".json,application/json" hidden></div>
+  </form>
+</div>
+<div class="modal" id="modal" hidden><div class="mcard"><p id="mText"></p><div class="btns" style="justify-content:flex-end"><button class="btn alt" id="mNo" type="button">취소</button><button class="btn" id="mYes" type="button">확인</button></div></div></div>
 <header class="top">
   <svg class="pencil" viewBox="0 0 420 120" aria-hidden="true"><g transform="rotate(-8 210 60)"><rect x="40" y="38" width="290" height="44" rx="4" fill="#1f2a44"/><rect x="40" y="38" width="290" height="14" fill="#2c3a5e"/><rect x="40" y="70" width="290" height="12" fill="#151d31"/><rect x="330" y="38" width="34" height="44" fill="#d9d9d9"/><rect x="330" y="38" width="34" height="8" fill="#f0f0f0"/><rect x="364" y="38" width="34" height="44" rx="10" fill="#ff7a8a"/><path d="M40 38 L2 60 L40 82 Z" fill="#f3d7a6"/><path d="M14 53 L2 60 L14 67 Z" fill="#1f2a44"/></g></svg>
   <h1>효덕초 6학년 4반 작가 프로젝트</h1>
   <p>나의 글 15편을 쓰면 부크크 46판(127×188mm)에 맞춘 내지 PDF와 표지 PDF가 만들어집니다.</p>
+  <div class="me" id="meBar"></div>
   <nav class="steps" id="steps" aria-label="단계">
     <a href="#step-1"><b>1</b>책 정보</a><a href="#step-2"><b>2</b>나의 글</a><a href="#step-3"><b>3</b>내지 디자인</a><a href="#step-4"><b>4</b>내지 받기</a><a href="#step-5"><b>5</b>표지</a><a href="#step-6"><b>6</b>부크크 등록</a>
   </nav>
@@ -325,7 +350,7 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
   </div>
   <div class="card">
     <h3>작업 저장</h3>
-    <p class="note">쓰는 동안 이 브라우저에 자동으로 저장돼요. 다른 컴퓨터에서 이어 쓰려면 작업 파일(.json)을 받아 두세요.</p>
+    <p class="note">쓰는 동안 이 컴퓨터 브라우저의 내 칸(이름+고유번호)에 자동으로 저장돼요. 같은 컴퓨터에서는 다시 로그인하면 이어서 할 수 있어요. 다른 컴퓨터에서 이어 하거나 브라우저 기록을 지울 때를 대비해 작업 파일(.json)을 꼭 받아 두세요.</p>
     <div class="btns"><button class="btn alt" id="saveJson">작업 파일 받기</button><label class="btn alt" for="loadJson">작업 파일 불러오기</label><input type="file" id="loadJson" accept=".json,application/json" hidden></div>
   </div>
   <div class="btns"><a class="btn alt" href="#step-3">이전</a><a class="btn" href="#step-5">다음: 표지</a></div>
@@ -491,11 +516,15 @@ const DEF=()=>({title:'웃음 한 스푼, 6학년',sub:'열세 살 작가의 유
  w:TOPICS.map(t=>({topic:t.t,hint:t.h,title:t.t,text:'',img:null})),pool:0,
  rightStart:false,filler:'activity',theme:0,gray:false,
  cover:{theme:null,wing:false,spine:null,wingW:100,back:'',wingFront:'',wingBack:'6학년 4반 작가 프로젝트로 우리 반 친구들이 저마다 한 권씩 쓴 책입니다.',img:null,photo:null,author:'',showCls:true}});
+function norm(o){const x=Object.assign(DEF(),o||{});x.cover=Object.assign(DEF().cover,(o&&o.cover)||{});if(!Array.isArray(x.w)||x.w.length!==15)x.w=DEF().w;if(typeof x.cover.theme==='number')x.cover.theme='t'+x.cover.theme;if(x.publisher==='부크크')x.publisher='주식회사 부크크';return x}
 let S=DEF();
-const KEY='g6-4-author-project';
-try{const raw=localStorage.getItem(KEY); if(raw){const o=JSON.parse(raw); S=Object.assign(DEF(),o); S.cover=Object.assign(DEF().cover,o.cover||{}); if(!Array.isArray(S.w)||S.w.length!==15) S.w=DEF().w; if(typeof S.cover.theme==='number')S.cover.theme='t'+S.cover.theme; if(S.publisher==='부크크')S.publisher='주식회사 부크크';}}catch(e){}
+/* 로그인: 이름 + 고유번호 4자리 → 이 브라우저 안의 학생별 저장 칸 */
+let ME=null,KEY=null;
+const slot=(n,c)=>'g64:'+n.trim()+':'+c;
+try{const ss=JSON.parse(sessionStorage.getItem('g64-me')||'null');if(ss&&ss.name&&/^\d{4}$/.test(ss.code)){ME=ss;KEY=slot(ss.name,ss.code);const raw=localStorage.getItem(KEY);S=norm(raw?JSON.parse(raw):{author:ss.name})}}catch(e){}
 let saveT=0;
-function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c=JSON.parse(JSON.stringify(S));c.w.forEach(w=>w.img=null);c.cover.img=null;c.cover.photo=null;localStorage.setItem(KEY,JSON.stringify(c));toast('그림은 브라우저에 다 저장되지 않아요. 작업 파일을 받아 두세요.')}catch(e2){}}},500)}
+let lastSave=null;
+function persist(){if(!KEY)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{S.owner=ME;S.savedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(S));lastSave=new Date();meBar()}catch(e){try{const c=JSON.parse(JSON.stringify(S));c.w.forEach(w=>w.img=null);c.cover.img=null;c.cover.photo=null;localStorage.setItem(KEY,JSON.stringify(c));toast('그림은 브라우저에 다 저장되지 않아요. 작업 파일을 받아 두세요.')}catch(e2){}}},500)}
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)}
 
@@ -984,10 +1013,15 @@ $('printPdf').onclick=async()=>{refresh(1);await document.fonts.ready;const pr=$
  let st=document.getElementById('pgsize');if(!st){st=document.createElement('style');st.id='pgsize';document.head.appendChild(st)}st.textContent=`@page{size:${PW+BLEED*2}mm ${PH+BLEED*2}mm;margin:0}`;
  document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');pr.innerHTML='';window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
  try{window.print()}catch(e){done();toast('이 화면에서는 인쇄 창을 열 수 없어요. 내지 PDF 만들기를 써 주세요.')}};
-$('saveJson').onclick=()=>saveFile(fname('작업.json'),new Blob([JSON.stringify(S)],{type:'application/json'}));
-$('loadJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||!Array.isArray(o.w))throw 0;S=Object.assign(DEF(),o);S.cover=Object.assign(DEF().cover,o.cover||{});if(typeof S.cover.theme==='number')S.cover.theme='t'+S.cover.theme;
-  FIELDS.forEach(k=>$(k).value=S[k]??'');['back','wingFront','wingBack'].forEach(k=>$(k).value=S.cover[k]||'');$('rightStart').checked=S.rightStart;$('filler').value=S.filler;$('gray').checked=S.gray;$('wing').checked=S.cover.wing;$('wingW').value=S.cover.wingW;$('spine').value=S.cover.spine||'';
-  drawW();$('cauthor').value=S.cover.author||'';$('cshowCls').checked=S.cover.showCls!==false;imgPair('photo','photoPrev','photoDel',()=>S.cover.photo,v=>S.cover.photo=v);if(gridsDrawn)drawGrids();persist();refresh(1);toast('작업 파일을 불러왔어요.')}catch(_){toast('작업 파일이 아니에요.')}};fr.readAsText(f);e.target.value=''};
+const saveWork=()=>{S.owner=ME;return saveFile(`${ME?ME.name+'_'+ME.code:'작업'}_${(S.title||'나의책').replace(/[\\/:*?"<>|]/g,'').trim()}_작업.json`,new Blob([JSON.stringify(S)],{type:'application/json'}))};
+$('saveJson').onclick=saveWork;
+function applyState(){FIELDS.forEach(k=>$(k).value=S[k]??'');['back','wingFront','wingBack'].forEach(k=>$(k).value=S.cover[k]||'');$('rightStart').checked=S.rightStart;$('filler').value=S.filler;$('gray').checked=S.gray;$('wing').checked=S.cover.wing;$('wingW').value=S.cover.wingW;$('spine').value=S.cover.spine||'';
+  drawW();$('cauthor').value=S.cover.author||'';$('cshowCls').checked=S.cover.showCls!==false;imgPair('photo','photoPrev','photoDel',()=>S.cover.photo,v=>S.cover.photo=v);if(gridsDrawn)drawGrids();$('cauthor').placeholder=S.author||'이름';refresh(1)}
+function readJsonFile(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||!Array.isArray(o.w))throw 0;res(o)}catch(_){rej()}};fr.onerror=rej;fr.readAsText(f)})}
+async function loadFile(f){let o;try{o=await readJsonFile(f)}catch(_){toast('작업 파일이 아니에요.');return false}
+ if(o.owner&&ME&&(o.owner.name!==ME.name||o.owner.code!==ME.code)){if(!await ask(`이 파일은 ${o.owner.name}(${o.owner.code})의 작업이에요. 지금 로그인한 ${ME.name}의 작업으로 불러올까요?`,'불러오기'))return false}
+ S=norm(o);applyState();persist();toast('작업 파일을 불러왔어요.');return true}
+$('loadJson').onchange=async e=>{const f=e.target.files[0];if(f)await loadFile(f);e.target.value=''};
 
 /* ─────────── 단계·보기 전환 ─────────── */
 function setView(v){view=v;$('vIn').setAttribute('aria-pressed',v==='in');$('vCv').setAttribute('aria-pressed',v==='cv');renderView()}
@@ -1004,6 +1038,26 @@ window.addEventListener('resize',()=>{renderView();if(gridsDrawn)scaleThumbs()})
 let fT=0;document.fonts&&document.fonts.addEventListener('loadingdone',()=>{clearTimeout(fT);fT=setTimeout(()=>refresh(1),250)});
 // 인쇄 창 버튼은 Claude 화면 밖(예: 깃허브 페이지)에서만 보여요
 if(!window.claude)$('printPdf').hidden=false;
+/* 로그인 / 로그아웃 */
+function ask(msg,yes='확인'){return new Promise(r=>{$('mText').textContent=msg;$('mYes').textContent=yes;$('modal').hidden=false;const done=v=>{$('modal').hidden=true;r(v)};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false);$('mYes').focus()})}
+function meBar(){const b=$('meBar');if(!ME){b.innerHTML='';return}
+ const t=lastSave?`${String(lastSave.getHours()).padStart(2,'0')}:${String(lastSave.getMinutes()).padStart(2,'0')} 저장됨`:'';
+ b.innerHTML=`<span><b>${esc(ME.name)}</b> 작가 · ${t}</span><button class="btn sm" id="meSave" type="button">작업 파일 받기</button><button class="btn sm" id="meOut" type="button">로그아웃</button>`;
+ $('meSave').onclick=saveWork;$('meOut').onclick=logout}
+function showLogin(){$('login').hidden=false;$('lgMsg').textContent='';setTimeout(()=>$('lgName').focus(),50)}
+function readLogin(){const n=$('lgName').value.trim(),c=$('lgCode').value.trim();if(!n){$('lgMsg').textContent='이름을 써 주세요.';return null}if(!/^\d{4}$/.test(c)){$('lgMsg').textContent='고유번호는 숫자 4자리예요.';return null}return {name:n,code:c}}
+function enter(me,data){ME=me;KEY=slot(me.name,me.code);try{sessionStorage.setItem('g64-me',JSON.stringify(me))}catch(e){}
+ S=norm(data);if(!S.author)S.author=me.name;applyState();$('login').hidden=true;lastSave=null;meBar();persist();$('lgCode').value=''}
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const me=readLogin();if(!me)return;let raw=null;try{raw=localStorage.getItem(slot(me.name,me.code))}catch(_){}
+ enter(me,raw?JSON.parse(raw):{author:me.name});toast(raw?`${me.name} 작가님, 하던 작업을 불러왔어요.`:`${me.name} 작가님, 새 책을 시작해요.`)});
+$('lgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const me=readLogin();if(!me)return;
+ let o;try{o=await readJsonFile(f)}catch(_){$('lgMsg').textContent='작업 파일이 아니에요.';return}
+ if(o.owner&&(o.owner.name!==me.name||o.owner.code!==me.code)){if(!await ask(`이 파일은 ${o.owner.name}(${o.owner.code})의 작업이에요. ${me.name}의 작업으로 불러올까요?`,'불러오기'))return}
+ enter(me,o);toast('작업 파일을 불러왔어요.')};
+async function logout(){clearTimeout(saveT);try{if(KEY){S.owner=ME;localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}
+ if(!await ask('로그아웃할까요? 다른 컴퓨터에서 이어 하려면 먼저 작업 파일을 받아 두세요.','로그아웃'))return;
+ ME=null;KEY=null;try{sessionStorage.removeItem('g64-me')}catch(e){}S=DEF();applyState();meBar();location.hash='#step-1';showLogin()}
+if(!ME)showLogin();else meBar();
 (async()=>{let ch=0;for(const w of S.w){if(w.img&&!w.imgR){w.imgR=await imgRatio(w.img);ch=1}}if(ch){persist();refresh(1)}})();
 refresh(1);route();
 }
