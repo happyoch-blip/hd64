@@ -522,7 +522,7 @@ let S=DEF();
 let ME=null,KEY=null;
 const slot=(n,c)=>'g64:'+n.trim()+':'+c;
 /* 선생님 구글 드라이브 저장소(Apps Script 웹 앱) 주소. 비어 있으면 이 컴퓨터에만 저장 */
-const API_URL='https://script.google.com/macros/s/AKfycbyOEFXBKDoHmFF8_xrFS7BtFmOlYne1SxzuHlyEk5D2iT2FKIzzf3jk9bqHO52A2-Ir/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbzTN8q0AS52ypW7sqcr7e-AacfgU6KZpwwVAZglbzYGHoDMWXntvT5GzttGF6EA8BsK/exec';
 const CLOUD=!!API_URL;
 async function api(action,payload){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},payload))});if(!r.ok)throw new Error('http '+r.status);return r.json()}
 let CS={state:'',at:null,timer:0,busy:false,dirty:false};
