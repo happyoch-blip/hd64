@@ -176,7 +176,7 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
 .toc{position:absolute;top:24mm;width:93mm}
 .pg.R .toc{left:18mm}.pg.L .toc{left:16mm}
 .toc h4{font-family:var(--tf);font-weight:400;font-size:18pt;margin:0 0 6mm;color:var(--tx)}
-.toc .it{display:flex;align-items:flex-end;gap:2mm;font-size:10pt;line-height:1.3;margin-bottom:5mm;color:var(--tx)}
+.toc .it{display:flex;align-items:flex-end;gap:2mm;font-size:10pt;line-height:1.3;margin-bottom:var(--tg,5mm);color:var(--tx)}
 .toc .it .k{font-family:var(--tf);color:var(--ac);flex:none;width:6mm}
 .toc .it .d{flex:1;border-bottom:.3mm dotted var(--tx);opacity:.45;margin-bottom:1.2mm;min-width:4mm}
 .toc .it .t{max-width:66mm}
@@ -264,9 +264,9 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
       <label class="f"><span>학교 이름 (선택)</span><input type="text" id="school" maxlength="30"></label>
       <label class="f"><span>발행일 (판권에 들어감)</span><input type="date" id="date"></label>
     </div>
-    <details><summary>자세히 (글자 크기, 판권)</summary>
+    <div class="f"><span class="note">본문 글씨 크기</span><div class="btns" id="fsBtns" role="group" aria-label="본문 글씨 크기" style="margin-top:4px"><button class="tab" type="button" data-fs="11">기본</button><button class="tab" type="button" data-fs="12.5">더 크게</button></div><select id="fs" hidden><option value="11">기본</option><option value="12.5">더 크게</option></select></div>
+    <details><summary>자세히 (본문 글꼴)</summary>
       <div class="row" style="margin-top:8px">
-        <label class="f"><span>본문 글자 크기</span><select id="fs"><option value="10">10pt</option><option value="10.5">10.5pt</option><option value="11">11pt (권장)</option><option value="11.5">11.5pt</option><option value="12">12pt</option></select></label>
         <label class="f"><span>본문 글꼴</span><select id="bodyFont"><option value="">디자인 기본</option><option value="Gowun Dodum">고운돋움</option><option value="Nanum Gothic">나눔고딕</option><option value="Gowun Batang">고운바탕</option><option value="Nanum Myeongjo">나눔명조</option><option value="IBM Plex Sans KR">IBM Plex Sans KR</option></select></label>
       </div>
       <p class="note">반표제지(1쪽) → 판권(2쪽) → 속표지(3쪽) → 차례(4~5쪽) → (작가의 말) → 나의 글 15편 순서로 자동 배치됩니다.</p>
@@ -302,7 +302,7 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
 <!-- 2 -->
 <section class="panel" id="p2">
   <h2>2. 나의 글</h2>
-  <p class="lead">주제 15개마다 제목과 나의 글을 써요. 제목은 내 마음대로 바꿔도 돼요. 마음에 안 드는 주제는 '주제 바꾸기'를 누르고, 쓰고 싶은 주제가 따로 있으면 '내 주제 쓰기'를 눌러요.</p>
+  <p class="lead">주제 15개마다 제목과 나의 글을 써요. 더 쓰고 싶으면 맨 아래에서 주제를 추가해요. 제목은 내 마음대로 바꿔도 돼요. 마음에 안 드는 주제는 '주제 바꾸기'를 누르고, 쓰고 싶은 주제가 따로 있으면 '내 주제 쓰기'를 눌러요.</p>
   <div class="prog" aria-hidden="true"><i id="wprog"></i></div>
   <p class="note" id="wcount" style="margin-top:-12px"></p>
   <div class="card">
@@ -310,11 +310,17 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
     <label class="f"><span>차례 앞에 들어가요. 이 책을 왜 썼는지, 읽는 사람에게 하고 싶은 말을 써요.</span><textarea id="preface" rows="4"></textarea></label>
   </div>
   <div id="wlist"></div>
+  <div class="card" id="wAdd">
+    <h3>글 더 쓰기</h3>
+    <p class="note" style="margin-top:-4px">15편 말고도 더 쓰고 싶으면 주제를 추가해요. <span id="wAddN"></span></p>
+    <div class="btns"><button class="btn alt" id="addRec" type="button">추천 주제로 추가</button><button class="btn alt" id="addMine" type="button">내 주제로 추가</button></div>
+  </div>
   <div class="card">
     <h3>쪽 배치</h3>
     <label class="check"><input type="checkbox" id="rightStart"> 모든 글을 오른쪽(홀수) 쪽에서 시작하기</label>
     <label class="f" style="margin-top:6px"><span>부크크는 50쪽 이상이어야 해요. 모자라는 쪽은</span>
-      <select id="filler"><option value="activity">글 사이사이에 활동 쪽 넣기 (낙서장·친구의 한마디·다음 이야기)</option><option value="blank">글 사이사이에 무늬만 있는 빈 쪽 넣기</option></select></label>
+      <select id="filler"><option value="activity">활동 쪽 (낙서장·친구의 한마디·다음 이야기)</option><option value="blank">무늬만 있는 빈 쪽</option></select></label>
+    <label class="f"><span>모자라는 쪽을 넣는 곳</span><select id="fillPos"><option value="between">글 사이사이에 나눠 넣기</option><option value="end">책 뒤에 몰아서 넣기</option></select></label>
     <div class="f"><span class="note">간지: 글과 글 사이에 넣는 그림 쪽이에요. 간지는 왼쪽 쪽에 오고, 글은 맞은편 오른쪽에서 시작해요.</span>
       <div class="btns" style="margin-top:6px"><button class="btn alt sm" id="divAll" type="button">모든 글 앞에 간지 넣기</button><button class="btn alt sm" id="divNone" type="button">간지 모두 빼기</button></div></div>
   </div>
@@ -505,7 +511,8 @@ const TH=[
  ['오락실','동전 넣고 시작하기','arcade','pixel','poster','Black Han Sans','Nanum Gothic',{bg:'#fffafc',tx:'#1a1033',ac:'#f0306f',b2:'#00a8cc',sf:'#ffe0eb'}],
  ['형광펜 공부 노트','중요한 건 형광펜으로','cornell','underline','label','Gaegu','Nanum Gothic',{bg:'#ffffff',tx:'#222222',ac:'#ff7fa0',b2:'#a6dd3c',sf:'#fff27a'}],
  ['도서관 대출 카드','빌려 가고 싶은 책','library','stamp','label','Song Myung','Nanum Myeongjo',{bg:'#f6efe1',tx:'#2d2a26',ac:'#a23b2a',b2:'#2f4858',sf:'#e8d9be'}],
- ['무지개 크레파스','크레파스로 그은 선','crayon','badge','center','Gamja Flower','Gowun Dodum',{bg:'#fffefa',tx:'#2d2d2d',ac:'#f04e55',b2:'#1982c4',sf:'#ffeedd'}]
+ ['무지개 크레파스','크레파스로 그은 선','crayon','badge','center','Gamja Flower','Gowun Dodum',{bg:'#fffefa',tx:'#2d2d2d',ac:'#f04e55',b2:'#1982c4',sf:'#ffeedd'}],
+ ['무배경','무늬 없는 깨끗한 흰 종이','none','underline','e-top','Gowun Batang','Gowun Batang',{bg:'#ffffff',tx:'#222222',ac:'#555555',b2:'#999999',sf:'#ececec'}]
 ].map((a,i)=>({id:i,name:a[0],desc:a[1],bg:a[2],tk:a[3],cl:a[4],tf:a[5],bf:a[6],p:a[7],cp:a[8]}));
 
 /* ─────────── 상태 ─────────── */
@@ -516,7 +523,7 @@ const DEF=()=>({title:'웃음 한 스푼, 6학년',sub:'열세 살 작가의 유
  w:TOPICS.map(t=>({topic:t.t,hint:t.h,title:t.t,text:'',img:null})),pool:0,
  rightStart:false,filler:'activity',theme:0,gray:false,
  cover:{theme:null,wing:false,spine:null,wingW:100,back:'',wingFront:'',wingBack:'6학년 4반 작가 프로젝트로 우리 반 친구들이 저마다 한 권씩 쓴 책입니다.',img:null,photo:null,author:'',showCls:true}});
-function norm(o){const x=Object.assign(DEF(),o||{});x.cover=Object.assign(DEF().cover,(o&&o.cover)||{});if(!Array.isArray(x.w)||x.w.length!==15)x.w=DEF().w;if(typeof x.cover.theme==='number')x.cover.theme='t'+x.cover.theme;if(x.publisher==='부크크')x.publisher='주식회사 부크크';return x}
+function norm(o){const x=Object.assign(DEF(),o||{});x.cover=Object.assign(DEF().cover,(o&&o.cover)||{});if(!Array.isArray(x.w))x.w=DEF().w;while(x.w.length<15)x.w.push(DEF().w[x.w.length]);if(x.fs!=='11'&&x.fs!=='12.5')x.fs=(+x.fs>=12)?'12.5':'11';if(typeof x.cover.theme==='number')x.cover.theme='t'+x.cover.theme;if(x.publisher==='부크크')x.publisher='주식회사 부크크';return x}
 let S=DEF();
 /* 로그인: 이름 + 고유번호 4자리 → 이 브라우저 안의 학생별 저장 칸 */
 let ME=null,KEY=null;
@@ -650,6 +657,7 @@ function bgSVG(T,w,h,mode,side,lh,seed){
  case 'library':
   s+=lines(p.b2,.2);s+=`<line x1="0" x2="${w}" y1="15" y2="15" stroke="${p.ac}" stroke-width=".6"/><line x1="0" x2="${w}" y1="16.2" y2="16.2" stroke="${p.ac}" stroke-width=".25"/><line x1="${R?w-30:30}" x2="${R?w-30:30}" y1="16" y2="${h}" stroke="${p.ac}" stroke-opacity=".3" stroke-width=".25"/><circle cx="${w/2}" cy="${h-6}" r="2.2" fill="${p.sf}" stroke="${p.b2}" stroke-opacity=".4" stroke-width=".3"/>`;
   if(full)s+=`<g transform="rotate(-12 ${w*.75} ${h*.75})"><rect x="${w*.62}" y="${h*.7}" width="34" height="13" rx="2" fill="none" stroke="${p.ac}" stroke-width=".8"/><path d="M${w*.62+6} ${h*.7+6.5} h22 M${w*.62+6} ${h*.7+9} h14" stroke="${p.ac}" stroke-width="1"/></g>`;break;
+ case 'none':break;
  case 'essay':{s+=`<g fill="${p.tx}">${scatter(r,full?90:30,w,h,null,(x,y)=>`<circle cx="${x}" cy="${y}" r="${.12+r()*.18}" fill-opacity="${.05+r()*.07}"/>`)}</g>`;if(mode==='wing')s+=`<rect x="0" y="0" width="${w}" height="${h}" fill="${p.sf}" fill-opacity=".5"/>`;break}
  case 'crayon':{const cs=[p.ac,'#f8961e','#f9c74f','#90be6d',p.b2,'#7b6cf6'];const wave=(y0,amp,c)=>{let d=`M-2 ${y0}`;for(let x=0;x<=w+6;x+=6)d+=` Q ${x+3} ${y0+(x/6%2?amp:-amp)} ${x+6} ${y0}`;return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".8"/>`};
   cs.forEach((c,i)=>{s+=wave(3+i*2,.9,c);s+=wave(h-3-i*2,.9,c)});if(full)cs.forEach((c,i)=>{s+=wave(h*.5+i*3.2,1.4,c)});break}
@@ -716,7 +724,8 @@ function buildBook(){
   paginate(flow,bl).forEach((h,j)=>push({k:'flow',html:h,sec:'작가의 말',first:j===0}))}
  padOdd();
  const front=P.slice();
- const W=S.w.map((w,i)=>(!(w.text||'').trim()&&!w.img)?null:paginate(flow,writingBlocks(T,w,i)));
+ let q=0;const SEQ=S.w.map(w=>(!(w.text||'').trim()&&!w.img)?null:++q);
+ const W=S.w.map((w,i)=>SEQ[i]==null?null:paginate(flow,writingBlocks(T,w,SEQ[i]-1)));
  const written=W.map((x,i)=>x?i:-1).filter(i=>i>=0);
  const fk=S.filler==='blank'?'plain':'act';
  let starts,Q;
@@ -728,7 +737,7 @@ function buildBook(){
    for(let k=0;k<(extra[i]||0);k++)Q.push({k:fk,n:f++});
   });return f};
  const extra={};let tail=0;lay(extra);
- const gaps=written.length>1?written.slice(0,-1):written;
+ const gaps=S.fillPos==='end'?[]:(written.length>1?written.slice(0,-1):written);
  for(let it=0;it<60;it++){const need=Math.max(50,Q.length+(Q.length%2))-Q.length;if(need<=0)break;
   if(!gaps.length){tail+=need;break}
   // 모자라는 쪽을 글 사이에 고르게 하나씩 더함
@@ -745,7 +754,7 @@ function buildBook(){
  if(Object.values(extra).some(x=>x>0)||tail)for(let k=front.length;k<Q.length;k++)if(Q[k].k==='blank')Q[k]={k:fk,n:f++};
  while(Q.length<50||Q.length%2)Q.push({k:fk,n:f++});
  P.length=0;Q.forEach(x=>P.push(x));
- BOOK={pages:P,starts,preStart,T,lh:v.lh};
+ BOOK={pages:P,starts,preStart,seq:SEQ,T,lh:v.lh};
  return BOOK;
 }
 const ACTS=[['나의 낙서장','떠오르는 그림이나 생각을 마음껏 그려 보세요.','box'],['이 책을 읽은 친구의 한마디','읽어 준 친구에게 한 줄 부탁해요.','lines'],['다음에 쓰고 싶은 이야기','다음 책의 제목과 줄거리를 미리 적어 봐요.','lines']];
@@ -763,15 +772,16 @@ function pageHTML(i,opt={}){
  switch(pg.k){
   case 'half':num=false;c=`<div class="cen" style="top:72mm"><div class="half-t">${tt}</div></div>`;break;
   case 'tp':num=false;c=`<div class="cen" style="top:52mm">${S.sub?`<div class="tp-sub">${esc(S.sub)}</div>`:''}<div class="tp-t">${tt}</div><div class="tp-a">${esc(S.cls)} ${esc(S.author||'지은이')} 지음</div></div><div class="cen" style="bottom:20mm"><div class="tp-p">${esc(S.school?S.school+' ':'')}${esc(S.cls)} 작가 프로젝트</div></div>`;break;
-  case 'toc':{const L=[];if(BOOK.preStart)L.push({k:'',t:'작가의 말',n:BOOK.preStart});S.w.forEach((w,k)=>{const st=BOOK.starts[k];if(st!=null)L.push({k:k+1,t:w.title||'제목 없음',n:st})});
+  case 'toc':{const L=[];if(BOOK.preStart)L.push({k:'',t:'작가의 말',n:BOOK.preStart});S.w.forEach((w,k)=>{const st=BOOK.starts[k];if(st!=null)L.push({k:BOOK.seq[k],t:w.title||'제목 없음',n:st})});
    const half=Math.ceil(L.length/2),part=pg.part?L.slice(half):L.slice(0,half);
    let items=part.map(e=>`<div class="it"><span class="k">${e.k}</span><span class="t">${esc(e.t)}</span><span class="d"></span><span class="n">${e.n}</span></div>`).join('');
    if(!L.length&&!pg.part)items='<div class="it"><span class="t" style="opacity:.6">글을 쓰면 여기에 차례가 생겨요.</span></div>';
-   c=`<div class="toc">${pg.part?'<h4 style="visibility:hidden">차례</h4>':'<h4>차례</h4>'}${items}</div>`;break}
+   const gap=half<=9?5:half<=12?3.2:half<=14?2.2:1.4;
+   c=`<div class="toc" style="--tg:${gap}mm">${pg.part?'<h4 style="visibility:hidden">차례</h4>':'<h4>차례</h4>'}${items}</div>`;break}
   case 'flow':c=`<div class="flow">${pg.html}</div>`;if(!pg.first)rh=`<div class="rh">${side==='L'?tt:esc(pg.sec)}</div>`;break;
   case 'act':{const a=ACTS[pg.n%ACTS.length];c=`<div class="fill-h">${a[0]}<div class="fill-s">${a[1]}</div></div>`+(a[2]==='box'?'<div class="fill-box"></div>':`<div class="fill-lines">${'<i></i>'.repeat(11)}</div>`);break}
   case 'plain':break;
-  case 'div':{num=false;const w=S.w[pg.wi];c=`<div class="dv"><div class="dvn">${pg.wi+1}</div><div class="dvl">${pg.wi+1}번째 이야기</div><div class="dvt">${esc(w.title||'제목 없음')}</div><div class="dvr"></div></div>`;break}
+  case 'div':{num=false;const w=S.w[pg.wi];const sq=BOOK.seq[pg.wi];c=`<div class="dv"><div class="dvn">${sq}</div><div class="dvl">${sq}번째 이야기</div><div class="dvt">${esc(w.title||'제목 없음')}</div><div class="dvr"></div></div>`;break}
   case 'colo':{num=false;const yr=(S.date||'').slice(0,4)||String(new Date().getFullYear());
    const row=(k,v)=>`<div><b>${k}</b>｜${esc(v||'')}</div>`;const dt=S.date?fmtDate(S.date):`${yr}년 00월 00일`;const au=S.author||'저자명';
    c=`<div class="colo"><div class="ct">${tt||'도서명'}</div><div>&nbsp;</div>${row('발&nbsp;&nbsp;행',dt)}${row('저&nbsp;&nbsp;자',au)}${row('펴낸이',S.pubPerson)}${row('펴낸곳',S.publisher)}${row('출판사등록',S.pubReg)}${row('주&nbsp;&nbsp;소',S.pubAddr)}${row('전&nbsp;&nbsp;화',S.pubTel)}${row('이메일',S.pubMail)}<div>&nbsp;</div>${row('ISBN',S.isbn)}<div>&nbsp;</div><div><b>${esc(S.pubWeb)}&nbsp;</b></div><div><b>ⓒ ${esc(au)} ${yr}</b></div><div class="cn">${esc(S.pubNote)}</div></div>`;break}
@@ -913,6 +923,9 @@ $('pubReset').onclick=()=>{Object.assign(S,PUB());Object.keys(PUB()).forEach(k=>
 $('rightStart').checked=S.rightStart;$('rightStart').onchange=e=>{S.rightStart=e.target.checked;persist();refresh(1)};
 $('divAll').onclick=()=>{S.w.forEach(w=>w.div=true);drawW();persist();refresh(1)};
 $('divNone').onclick=()=>{S.w.forEach(w=>w.div=false);drawW();persist();refresh(1)};
+const fsSync=()=>document.querySelectorAll('#fsBtns .tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fs===S.fs));fsSync();
+$('fsBtns').onclick=e=>{const b=e.target.closest('[data-fs]');if(!b)return;S.fs=b.dataset.fs;$('fs').value=S.fs;fsSync();persist();refresh(1)};
+$('fillPos').value=S.fillPos||'between';$('fillPos').onchange=e=>{S.fillPos=e.target.value;persist();refresh(1)};
 $('filler').value=S.filler;$('filler').onchange=e=>{S.filler=e.target.value;persist();refresh(1)};
 $('gray').checked=S.gray;$('gray').onchange=e=>{S.gray=e.target.checked;persist();renderView()};
 $('showGuide').onchange=renderView;
@@ -938,8 +951,10 @@ function wCard(w,i){const head=w.mine?`<div style="flex:1"><label class="f" styl
  <label class="check" style="min-height:36px;margin:-4px 0 6px"><input type="checkbox" class="wdiv"${w.div?' checked':''}> 이 글 앞에 간지 넣기</label>
  <label class="f"><span>제목</span><input type="text" class="wtitle" maxlength="40" value="${esc(w.title)}"></label>
  <label class="f"><span>나의 글</span><textarea class="wtext" rows="7" placeholder="여기에 나의 글을 써요. 줄을 비우면 문단 사이가 한 줄 띄어져요.">${esc(w.text)}</textarea></label>
- <div class="wmeta"><span class="cnt">${[...(w.text||'')].length}자</span><span class="wimg">${w.img?`<img src="${w.img}" alt="">`:''}<label class="btn alt sm">${w.img?'그림 바꾸기':'그림 넣기'}<input type="file" accept="image/*" class="wfile" hidden></label>${w.img?`<select class="wpos sm" aria-label="그림 위치" style="width:auto;min-height:36px;padding:4px 8px;font-size:15px"><option value="before"${w.imgPos!=='after'?' selected':''}>글 앞에 넣기</option><option value="after"${w.imgPos==='after'?' selected':''}>글 뒤에 넣기</option></select><button class="btn alt sm wdel">그림 빼기</button>`:''}${w.mine?'<button class="btn alt sm wback">추천 주제로</button>':'<button class="btn alt sm wmine">내 주제 쓰기</button><button class="btn alt sm wswap">주제 바꾸기</button>'}</span></div></div>`}
-function drawW(){$('wlist').innerHTML=S.w.map(wCard).join('')}
+ <div class="wmeta"><span class="cnt">${[...(w.text||'')].length}자</span><span class="wimg">${w.img?`<img src="${w.img}" alt="">`:''}<label class="btn alt sm">${w.img?'그림 바꾸기':'그림 넣기'}<input type="file" accept="image/*" class="wfile" hidden></label>${w.img?`<select class="wpos sm" aria-label="그림 위치" style="width:auto;min-height:36px;padding:4px 8px;font-size:15px"><option value="before"${w.imgPos!=='after'?' selected':''}>글 앞에 넣기</option><option value="after"${w.imgPos==='after'?' selected':''}>글 뒤에 넣기</option></select><button class="btn alt sm wdel">그림 빼기</button>`:''}${w.mine?'<button class="btn alt sm wback">추천 주제로</button>':'<button class="btn alt sm wmine">내 주제 쓰기</button><button class="btn alt sm wswap">주제 바꾸기</button>'}${i>=15?'<button class="btn alt sm wrm">이 글 빼기</button>':''}</span></div></div>`}
+const MAXW=30;
+function drawW(){$('wlist').innerHTML=S.w.map(wCard).join('');$('wAdd').hidden=S.w.length>=MAXW;$('wAddN').textContent=`지금 ${S.w.length}편 · 최대 ${MAXW}편`}
+function nextTopic(){const all=TOPICS.concat(EXTRA);const used=new Set(S.w.map(x=>x.topic));return all.find(t=>!used.has(t.t))||null}
 drawW();
 $('wlist').addEventListener('input',e=>{const c=e.target.closest('.wcard');if(!c)return;const w=S.w[+c.dataset.i];
  if(e.target.classList.contains('wtitle'))w.title=e.target.value;
@@ -951,13 +966,16 @@ $('wlist').addEventListener('change',async e=>{const cc=e.target.closest('.wcard
  if(e.target.classList.contains('wdiv')){w.div=e.target.checked;persist();refresh(1);return}}
  if(!e.target.classList.contains('wfile'))return;const c=e.target.closest('.wcard'),i=+c.dataset.i,f=e.target.files[0];if(!f)return;
  try{S.w[i].img=await readImg(f,1200);S.w[i].imgR=await imgRatio(S.w[i].img);if(!S.w[i].imgPos)S.w[i].imgPos='before';c.outerHTML=wCard(S.w[i],i);persist();refresh(1)}catch(_){toast('그림을 읽지 못했어요.')}});
-$('wlist').addEventListener('click',e=>{const c=e.target.closest('.wcard');if(!c)return;const i=+c.dataset.i,w=S.w[i];
+$('wlist').addEventListener('click',async e=>{const c=e.target.closest('.wcard');if(!c)return;const i=+c.dataset.i,w=S.w[i];
  if(e.target.classList.contains('wdel')){w.img=null;c.outerHTML=wCard(w,i);persist();refresh(1)}
  if(e.target.classList.contains('wmine')){w.prev={topic:w.topic,hint:w.hint};const same=w.title===w.topic;w.mine=true;w.topic='';if(same)w.title='';c.outerHTML=wCard(w,i);const n=$('wlist').querySelector(`.wcard[data-i="${i}"] .wtopicIn`);if(n)n.focus();persist();refresh()}
- if(e.target.classList.contains('wback')){const p=w.prev||TOPICS[i];const same=!w.title||w.title===w.topic;w.mine=false;w.topic=p.topic||p.t;w.hint=p.hint||p.h;if(same)w.title=w.topic;c.outerHTML=wCard(w,i);persist();refresh()}
+ if(e.target.classList.contains('wrm')){if(!await ask(`${i+1}번 글 '${w.title||w.topic||'제목 없음'}'을 책에서 뺄까요? 쓴 글도 지워져요.`,'빼기'))return;S.w.splice(i,1);drawW();persist();refresh(1);return}
+ if(e.target.classList.contains('wback')){const p=w.prev||TOPICS[i]||EXTRA[0];const same=!w.title||w.title===w.topic;w.mine=false;w.topic=p.topic||p.t;w.hint=p.hint||p.h;if(same)w.title=w.topic;c.outerHTML=wCard(w,i);persist();refresh()}
  if(e.target.classList.contains('wswap')){const all=TOPICS.concat(EXTRA);const used=new Set(S.w.map(x=>x.topic));let k=S.pool||0,t=null;for(let g=0;g<all.length;g++){const cand=all[(k+g)%all.length];if(!used.has(cand.t)){t=cand;S.pool=(k+g+1)%all.length;break}}
   if(!t)return;const keep=w.title&&w.title!==w.topic;w.topic=t.t;w.hint=t.h;if(!keep)w.title=t.t;c.outerHTML=wCard(w,i);persist();refresh();toast(`새 주제: ${t.t}`)}});
-function updateCount(){const n=S.w.filter(w=>(w.text||'').trim()).length;$('wprog').style.width=(n/15*100)+'%';$('wcount').textContent=`15편 중 ${n}편 썼어요.`}
+function updateCount(){const n=S.w.filter(w=>(w.text||'').trim()).length,N=S.w.length;$('wprog').style.width=Math.min(100,n/N*100)+'%';$('wcount').textContent=`${N}편 중 ${n}편 썼어요.`}
+$('addRec').onclick=()=>{if(S.w.length>=MAXW)return;const t=nextTopic();if(!t){toast('추천 주제를 모두 썼어요. 내 주제로 추가해 주세요.');return}S.w.push({topic:t.t,hint:t.h,title:t.t,text:'',img:null,prev:{topic:t.t,hint:t.h}});drawW();persist();refresh(1);const c=$('wlist').lastElementChild;if(c){c.scrollIntoView({block:'center'});c.querySelector('.wtext').focus()}};
+$('addMine').onclick=()=>{if(S.w.length>=MAXW)return;const t=nextTopic()||EXTRA[0];S.w.push({topic:'',hint:'',title:'',text:'',img:null,mine:true,prev:{topic:t.t,hint:t.h}});drawW();persist();refresh(1);const c=$('wlist').lastElementChild;if(c){c.scrollIntoView({block:'center'});c.querySelector('.wtopicIn').focus()}};
 
 /* 디자인 고르기 */
 function thumbInner(T){const save=S.theme;const old=BOOK;S.theme=T.id;const v=vars(T);
@@ -978,7 +996,7 @@ let cgT=0;['title','sub','author','cls'].forEach(k=>$(k).addEventListener('input
 
 /* 쪽수·규격 */
 function stats(){const n=BOOK.pages.length,used=S.w.filter(w=>(w.text||'').trim()).length;const fill=BOOK.pages.filter(p=>p.k==='act'||p.k==='plain').length;
- $('stats').innerHTML=`<div class="stat"><b>${n}쪽</b><span>총 쪽수 · ${n>=50?'<span class="ok">50쪽 이상 ✓</span>':'<span class="warn">50쪽 미만</span>'}</span></div><div class="stat"><b>${used}/15</b><span>쓴 글 ${used<15?'<span class="warn">· 빈 글은 책에서 빠져요</span>':'<span class="ok">✓</span>'}</span></div><div class="stat"><b>${fill}쪽</b><span>${S.filler==='blank'?'빈 쪽':'활동 쪽'}으로 채움</span></div><div class="stat"><b>133×194</b><span>mm · 46판 127×188 + 재단 여백 사방 3mm</span></div>`}
+ $('stats').innerHTML=`<div class="stat"><b>${n}쪽</b><span>총 쪽수 · ${n>=50?'<span class="ok">50쪽 이상 ✓</span>':'<span class="warn">50쪽 미만</span>'}</span></div><div class="stat"><b>${used}/${S.w.length}</b><span>쓴 글 ${used<S.w.length?'<span class="warn">· 빈 글은 책에서 빠져요</span>':'<span class="ok">✓</span>'}</span></div><div class="stat"><b>${fill}쪽</b><span>${S.filler==='blank'?'빈 쪽':'활동 쪽'}으로 채움</span></div><div class="stat"><b>133×194</b><span>mm · 46판 127×188 + 재단 여백 사방 3mm</span></div>`}
 function coverInfo(){const g=coverGeo();$('spine').placeholder=String(estSpine(BOOK.pages.length));if(S.cover.spine)$('spine').value=S.cover.spine;
  $('wingW').disabled=!S.cover.wing;
  $('spineNote').innerHTML=`지금 ${BOOK.pages.length}쪽이면 책등은 약 <b>${estSpine(BOOK.pages.length)}mm</b>예요(추정). 부크크 Step 1에서 쪽수를 넣으면 나오는 책등 두께로 바꿔 넣으세요. 책등이 6mm보다 얇으면 책등 글씨는 넣지 않아요.`;
@@ -1026,7 +1044,7 @@ $('printPdf').onclick=async()=>{refresh(1);await document.fonts.ready;const pr=$
  try{window.print()}catch(e){done();toast('이 화면에서는 인쇄 창을 열 수 없어요. 내지 PDF 만들기를 써 주세요.')}};
 const saveWork=()=>{S.owner=ME;return saveFile(`${ME?ME.name+'_'+ME.code:'작업'}_${(S.title||'나의책').replace(/[\\/:*?"<>|]/g,'').trim()}_작업.json`,new Blob([JSON.stringify(S)],{type:'application/json'}))};
 $('saveJson').onclick=saveWork;
-function applyState(){FIELDS.forEach(k=>$(k).value=S[k]??'');['back','wingFront','wingBack'].forEach(k=>$(k).value=S.cover[k]||'');$('rightStart').checked=S.rightStart;$('filler').value=S.filler;$('gray').checked=S.gray;$('wing').checked=S.cover.wing;$('wingW').value=S.cover.wingW;$('spine').value=S.cover.spine||'';
+function applyState(){FIELDS.forEach(k=>$(k).value=S[k]??'');fsSync();['back','wingFront','wingBack'].forEach(k=>$(k).value=S.cover[k]||'');$('rightStart').checked=S.rightStart;$('filler').value=S.filler;$('fillPos').value=S.fillPos||'between';$('gray').checked=S.gray;$('wing').checked=S.cover.wing;$('wingW').value=S.cover.wingW;$('spine').value=S.cover.spine||'';
   drawW();$('cauthor').value=S.cover.author||'';$('cshowCls').checked=S.cover.showCls!==false;imgPair('photo','photoPrev','photoDel',()=>S.cover.photo,v=>S.cover.photo=v);if(gridsDrawn)drawGrids();$('cauthor').placeholder=S.author||'이름';refresh(1)}
 function readJsonFile(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||!Array.isArray(o.w))throw 0;res(o)}catch(_){rej()}};fr.onerror=rej;fr.readAsText(f)})}
 async function loadFile(f){let o;try{o=await readJsonFile(f)}catch(_){toast('작업 파일이 아니에요.');return false}
