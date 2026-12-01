@@ -103,6 +103,9 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
 .login[hidden],.modal[hidden]{display:none}
 .lcard{width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:20px;padding:26px 22px;box-shadow:0 12px 40px rgba(31,42,68,.25)}
 .lcard h2{font-size:30px;margin-bottom:8px}
+.lcard table th,.lcard table td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.lcard table td.n{text-align:right;white-space:nowrap}
+.lcard table .sm{min-height:36px;padding:4px 10px;font-size:14px}
 .lfile{border-top:1px dashed var(--line);margin-top:18px;padding-top:14px;display:grid;gap:8px;justify-items:start}
 .modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:16px}
 .mcard{width:min(440px,100%);background:var(--card);color:var(--ink);border-radius:16px;padding:20px}
@@ -233,7 +236,20 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
     <button class="btn pen" type="submit" style="width:100%;justify-content:center">시작하기</button>
     <div class="lfile"><span class="note">다른 컴퓨터에서 하던 작업이면 이름과 번호를 넣은 뒤 작업 파일을 골라요.</span>
       <label class="btn alt sm" for="lgFile">작업 파일로 시작하기</label><input type="file" id="lgFile" accept=".json,application/json" hidden></div>
+    <div style="text-align:right;margin-top:10px"><button class="btn alt sm" type="button" id="tOpen" hidden>선생님 관리</button></div>
   </form>
+</div>
+<div class="login" id="tPanel" hidden>
+  <div class="lcard" style="width:min(760px,100%)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-size:26px">선생님 관리</h2><button class="btn alt sm" type="button" id="tClose">닫기</button></div>
+    <form id="tForm" style="display:flex;gap:8px;align-items:end;margin:12px 0" autocomplete="off">
+      <label class="f" style="flex:1;margin:0"><span>관리 비밀번호</span><input type="password" id="tPw"></label>
+      <button class="btn" type="submit">학생 목록 보기</button>
+    </form>
+    <p class="note" id="tMsg"></p>
+    <div class="scroll"><table class="stack" id="tTable" style="width:100%;border-collapse:collapse;font-size:15px"></table></div>
+    <p class="note" style="margin-top:12px">번호 초기화: 쓰던 글은 그대로 두고, 학생이 다음에 로그인할 때 넣는 4자리가 새 번호가 돼요.</p>
+  </div>
 </div>
 <div class="modal" id="modal" hidden><div class="mcard"><p id="mText"></p><div class="btns" style="justify-content:flex-end"><button class="btn alt" id="mNo" type="button">취소</button><button class="btn" id="mYes" type="button">확인</button></div></div></div>
 <header class="top">
@@ -1074,6 +1090,24 @@ function meBar(){const b=$('meBar');if(!ME){b.innerHTML='';return}
  const t=CLOUD?(CS.state==='saving'?'드라이브에 저장 중…':CS.state==='fail'?'<span style="color:#b4001e">저장 실패 · 인터넷 확인</span>':CS.at?`드라이브에 저장됨 ${hm(CS.at)}`:''):(lastSave?`${hm(lastSave)} 저장됨`:'');
  b.innerHTML=`<span><b>${esc(ME.name)}</b> 작가 · ${t}</span><button class="btn sm" id="meSave" type="button">작업 파일 받기</button><button class="btn sm" id="meOut" type="button">로그아웃</button>`;
  $('meSave').onclick=saveWork;$('meOut').onclick=logout}
+/* 선생님 관리 */
+let TPW='';
+const fmtT=iso=>{if(!iso)return '-';const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const tErr=e=>({pw:'비밀번호가 맞지 않아요.',nopw:'Apps Script 코드에 관리 비밀번호(6자 이상)가 아직 없어요.',action:'Apps Script 코드를 새 버전으로 바꿔 주세요.',none:'그 학생의 파일이 없어요.'}[e]||'다시 시도해 주세요.');
+async function tLoad(){$('tMsg').textContent='불러오는 중…';
+ try{const r=await api('t_list',{pw:TPW});if(!r.ok){$('tMsg').textContent=tErr(r.error);$('tTable').innerHTML='';return}
+  $('tMsg').textContent=`학생 ${r.list.length}명`;
+  $('tTable').innerHTML='<thead><tr><th>이름</th><th>책 제목</th><th>쓴 글</th><th>마지막 저장</th><th>번호</th><th></th></tr></thead><tbody>'+r.list.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.title)}</td><td class="n">${x.written}/${x.total}</td><td class="n">${fmtT(x.savedAt)}</td><td>${x.locked?'정해짐':'<span class="ok">초기화됨</span>'}</td><td><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn alt sm" type="button" data-reset="${esc(x.name)}"${x.locked?'':' disabled'}>번호 초기화</button><button class="btn alt sm" type="button" data-get="${esc(x.name)}">작업 파일</button></div></td></tr>`).join('')+'</tbody>'}
+ catch(e){$('tMsg').textContent='선생님 드라이브에 연결하지 못했어요. 인터넷을 확인해 주세요.'}}
+if(CLOUD){$('tOpen').hidden=false}
+$('tOpen').onclick=()=>{$('tPanel').hidden=false;setTimeout(()=>$('tPw').focus(),50)};
+$('tClose').onclick=()=>{$('tPanel').hidden=true;TPW='';$('tPw').value='';$('tTable').innerHTML='';$('tMsg').textContent=''};
+$('tForm').addEventListener('submit',e=>{e.preventDefault();TPW=$('tPw').value;tLoad()});
+$('tTable').addEventListener('click',async e=>{const rb=e.target.closest('[data-reset]'),gb=e.target.closest('[data-get]');
+ if(rb){const n=rb.dataset.reset;if(!await ask(`${n} 학생의 고유번호를 초기화할까요? 쓴 글은 그대로 남고, 다음에 로그인할 때 넣는 번호가 새 번호가 돼요.`,'초기화'))return;
+  try{const r=await api('t_reset',{pw:TPW,name:n});toast(r.ok?`${n} 학생의 번호를 초기화했어요.`:tErr(r.error))}catch(_){toast('연결하지 못했어요.')}tLoad()}
+ if(gb){const n=gb.dataset.get;try{const r=await api('t_get',{pw:TPW,name:n});if(!r.ok){toast(tErr(r.error));return}
+  await saveFile(`${n}_${(r.data&&r.data.title||'나의책').replace(/[\\/:*?"<>|]/g,'')}_작업.json`,new Blob([JSON.stringify(r.data)],{type:'application/json'}))}catch(_){toast('연결하지 못했어요.')}}});
 if(CLOUD){$('lgNote').textContent='내 이름과 고유번호 4자리를 넣으면, 어느 컴퓨터에서든 하던 작업을 이어서 할 수 있어요. 처음 넣은 번호가 내 번호가 돼요.'}
 function showLogin(){$('login').hidden=false;$('lgMsg').textContent='';setTimeout(()=>$('lgName').focus(),50)}
 function readLogin(){const n=$('lgName').value.trim(),c=$('lgCode').value.trim();if(!n){$('lgMsg').textContent='이름을 써 주세요.';return null}if(!/^\d{4}$/.test(c)){$('lgMsg').textContent='고유번호는 숫자 4자리예요.';return null}return {name:n,code:c}}
