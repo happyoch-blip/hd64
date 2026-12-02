@@ -334,9 +334,10 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
   <div class="card">
     <h3>쪽 배치</h3>
     <label class="check"><input type="checkbox" id="rightStart"> 모든 글을 오른쪽(홀수) 쪽에서 시작하기</label>
-    <label class="f" style="margin-top:6px"><span>부크크는 50쪽 이상이어야 해요. 모자라는 쪽은</span>
-      <select id="filler"><option value="activity">활동 쪽 (낙서장·친구의 한마디·다음 이야기)</option><option value="blank">무늬만 있는 빈 쪽</option></select></label>
-    <label class="f"><span>모자라는 쪽을 넣는 곳</span><select id="fillPos"><option value="between">글 사이사이에 나눠 넣기</option><option value="end">책 뒤에 몰아서 넣기</option></select></label>
+    <label class="f" style="margin-top:6px"><span>빈 쪽 채우기 (부크크는 50쪽 이상이어야 해요)</span>
+      <select id="fillMode"><option value="none">빈 쪽 채우지 않기</option><option value="end">뒤쪽으로 몰아서 채우기</option><option value="between">중간중간 채우기</option></select></label>
+    <label class="f" id="fillerRow"><span>채우는 쪽</span><select id="filler"><option value="activity">활동 쪽 (낙서장·친구의 한마디·다음 이야기)</option><option value="blank">무늬만 있는 빈 쪽</option></select></label>
+    <label class="check"><input type="checkbox" id="endDiv"> 책 맨 끝에 뒷간지 넣기</label>
     <div class="f"><span class="note">간지: 글과 글 사이에 넣는 그림 쪽이에요. 간지는 왼쪽 쪽에 오고, 글은 맞은편 오른쪽에서 시작해요.</span>
       <div class="btns" style="margin-top:6px"><button class="btn alt sm" id="divAll" type="button">모든 글 앞에 간지 넣기</button><button class="btn alt sm" id="divNone" type="button">간지 모두 빼기</button></div></div>
   </div>
@@ -537,7 +538,7 @@ const PUB=()=>({pubPerson:'한건희',publisher:'주식회사 부크크',pubReg:
 const DEF=()=>({title:'웃음 한 스푼, 6학년',sub:'열세 살 작가의 유쾌한 이야기 15편',author:'',cls:'6학년 4반',school:'',date:iso(new Date(today.getFullYear(),today.getMonth()+1,1)),
  fs:'11',bodyFont:'',teacher:'',isbn:'',preface:'',...PUB(),
  w:TOPICS.map(t=>({topic:t.t,hint:t.h,title:t.t,text:'',img:null})),pool:0,
- rightStart:false,filler:'activity',theme:0,gray:false,
+ rightStart:false,filler:'activity',fillMode:'none',endDiv:false,theme:0,gray:false,
  cover:{theme:null,wing:false,spine:null,wingW:100,back:'',wingFront:'',wingBack:'6학년 4반 작가 프로젝트로 우리 반 친구들이 저마다 한 권씩 쓴 책입니다.',img:null,photo:null,author:'',showCls:true}});
 function norm(o){const x=Object.assign(DEF(),o||{});x.cover=Object.assign(DEF().cover,(o&&o.cover)||{});if(!Array.isArray(x.w))x.w=DEF().w;while(x.w.length<15)x.w.push(DEF().w[x.w.length]);if(x.fs!=='11'&&x.fs!=='12.5')x.fs=(+x.fs>=12)?'12.5':'11';if(typeof x.cover.theme==='number')x.cover.theme='t'+x.cover.theme;if(x.publisher==='부크크')x.publisher='주식회사 부크크';return x}
 let S=DEF();
@@ -735,40 +736,47 @@ function buildBook(){
  const T=themeOf(S.theme);const flow=measureSetup(T);const v=vars(T);
  const P=[];const push=o=>P.push(o);
  const padOdd=()=>{if(P.length%2===1)push({k:'blank'})};
- push({k:'half'});push({k:'colo'});push({k:'tp'});push({k:'toc',part:0});push({k:'toc',part:1});let preStart=null;
- if(S.preface.trim()){preStart=P.length+1;const bl=[{t:'h',html:titleBlock(T,0,'작가의 말','PROLOGUE')}];S.preface.replace(/\r/g,'').split('\n').forEach(l=>{const s=l.trim();bl.push(s?{t:'p',text:s}:{t:'gap'})});
-  paginate(flow,bl).forEach((h,j)=>push({k:'flow',html:h,sec:'작가의 말',first:j===0}))}
+ push({k:'half'});push({k:'colo'});push({k:'tp'});push({k:'toc',part:0});push({k:'toc',part:1});
+ // 작가의 말: 비어 있어도 한 쪽은 기본으로 둠
+ const preStart=P.length+1;const pt=S.preface.trim();
+ {const bl=[{t:'h',html:titleBlock(T,0,'작가의 말','PROLOGUE')}];if(pt)S.preface.replace(/\r/g,'').split('\n').forEach(l=>{const s=l.trim();bl.push(s?{t:'p',text:s}:{t:'gap'})});
+  paginate(flow,bl).forEach((h,j)=>push({k:'flow',html:h,sec:'작가의 말',first:j===0,empty:!pt}))}
  padOdd();
  const front=P.slice();
  let q=0;const SEQ=S.w.map(w=>(!(w.text||'').trim()&&!w.img)?null:++q);
  const W=S.w.map((w,i)=>SEQ[i]==null?null:paginate(flow,writingBlocks(T,w,SEQ[i]-1)));
  const written=W.map((x,i)=>x?i:-1).filter(i=>i>=0);
  const fk=S.filler==='blank'?'plain':'act';
- let starts,Q;
+ const mode=S.fillMode||'none';
+ let starts,Q,tailN=0;
  const lay=extra=>{Q=front.slice();starts=S.w.map(()=>null);let f=0;
   written.forEach(i=>{const w=S.w[i];
    if(w.div){if((Q.length+1)%2===1)Q.push({k:'blank'});starts[i]=Q.length+1;Q.push({k:'div',wi:i})}
    else{if(S.rightStart&&Q.length%2===1)Q.push({k:'blank'});starts[i]=Q.length+1}
    W[i].forEach((h,j)=>Q.push({k:'flow',html:h,sec:w.title,first:j===0,wi:i}));
    for(let k=0;k<(extra[i]||0);k++)Q.push({k:fk,n:f++});
-  });return f};
- const extra={};let tail=0;lay(extra);
- const gaps=S.fillPos==='end'?[]:(written.length>1?written.slice(0,-1):written);
- for(let it=0;it<60;it++){const need=Math.max(50,Q.length+(Q.length%2))-Q.length;if(need<=0)break;
-  if(!gaps.length){tail+=need;break}
-  // 모자라는 쪽을 글 사이에 고르게 하나씩 더함
-  const tot=Object.values(extra).reduce((a,b)=>a+b,0)+1;
-  const G=gaps.length,cnt=gaps.map(g=>extra[g]||0);let best=0,gap=-1;for(let k=0;k<G;k++){const want=Math.floor((k+1)*tot/G+.5)-Math.floor(k*tot/G+.5);if(want-cnt[k]>gap){gap=want-cnt[k];best=k}}
-  extra[gaps[best]]=(extra[gaps[best]]||0)+1;lay(extra)}
- // 쪽수가 넘치면(간지 짝 맞춤 때문에) 활동 쪽을 하나씩 빼 봄
- for(let it=0;it<60;it++){let done=false;const order=gaps.slice().sort((a,b)=>(extra[b]||0)-(extra[a]||0));
-  for(const g of order){if(!(extra[g]>0))continue;extra[g]--;lay(extra);if(Q.length>=50){done=true;break}extra[g]++;lay(extra)}
-  if(!done)break}
- let f=lay(extra);
- for(let k=0;k<tail;k++)Q.push({k:fk,n:f++});
- // 활동 쪽을 쓰는 책이면 글 사이의 빈 맞춤 쪽도 활동 쪽으로
- if(Object.values(extra).some(x=>x>0)||tail)for(let k=front.length;k<Q.length;k++)if(Q[k].k==='blank')Q[k]={k:fk,n:f++};
- while(Q.length<50||Q.length%2)Q.push({k:fk,n:f++});
+  });
+  for(let k=0;k<tailN;k++)Q.push({k:fk,n:f++});
+  if(S.endDiv)Q.push({k:'enddiv'});
+  return f};
+ const extra={};let f=lay(extra);
+ if(mode!=='none'){
+  const gaps=mode==='end'?[]:(written.length>1?written.slice(0,-1):written);
+  for(let it=0;it<80;it++){const need=Math.max(50,Q.length+(Q.length%2))-Q.length;if(need<=0)break;
+   if(!gaps.length){tailN+=need;lay(extra);continue}
+   // 모자라는 쪽을 글 사이에 고르게 하나씩 더함
+   const tot=Object.values(extra).reduce((a,b)=>a+b,0)+1;
+   const G=gaps.length,cnt=gaps.map(g=>extra[g]||0);let best=0,gap=-1;for(let k=0;k<G;k++){const want=Math.floor((k+1)*tot/G+.5)-Math.floor(k*tot/G+.5);if(want-cnt[k]>gap){gap=want-cnt[k];best=k}}
+   extra[gaps[best]]=(extra[gaps[best]]||0)+1;lay(extra)}
+  // 쪽수가 넘치면(간지 짝 맞춤 때문에) 활동 쪽을 하나씩 빼 봄
+  for(let it=0;it<60;it++){let done=false;const order=gaps.slice().sort((a,b)=>(extra[b]||0)-(extra[a]||0));
+   for(const g of order){if(!(extra[g]>0))continue;extra[g]--;lay(extra);if(Q.length>=50){done=true;break}extra[g]++;lay(extra)}
+   if(!done)break}
+  f=lay(extra);
+  while(Q.length<50||Q.length%2){tailN++;f=lay(extra)}
+  // 글 사이의 빈 맞춤 쪽도 채우는 쪽으로
+  for(let k=front.length;k<Q.length;k++)if(Q[k].k==='blank')Q[k]={k:fk,n:f++};
+ }
  P.length=0;Q.forEach(x=>P.push(x));
  BOOK={pages:P,starts,preStart,seq:SEQ,T,lh:v.lh};
  return BOOK;
@@ -781,22 +789,23 @@ function pageHTML(i,opt={}){
  if(!pg)return '';
  const cls=`pg ${side} tk-${T.tk}${gray?' gray':''}`;
  if(pg.k==='blank')return `<div class="${cls} white" style="${v.css}"><div class="tr">${opt.guide?guideSVG(side):''}</div></div>`;
- const mode=pg.k==='half'||pg.k==='tp'||pg.k==='div'?'title':'body';
+ const mode=pg.k==='half'||pg.k==='tp'||pg.k==='div'||pg.k==='enddiv'?'title':'body';
  let bg=`<svg class="bgl" viewBox="-3 -3 ${PW+6} ${PH+6}" width="${px(PW+6)}" height="${px(PH+6)}" preserveAspectRatio="none">${bgSVG(T,PW,PH,mode,side,v.lh,(T.id+1)*97+(mode==='title'?n*13:side==='L'?3:5))}</svg>`;
  let c='',num=true,rh='';
  const tt=esc(S.title);
  switch(pg.k){
   case 'half':num=false;c=`<div class="cen" style="top:72mm"><div class="half-t">${tt}</div></div>`;break;
   case 'tp':num=false;c=`<div class="cen" style="top:52mm">${S.sub?`<div class="tp-sub">${esc(S.sub)}</div>`:''}<div class="tp-t">${tt}</div><div class="tp-a">${esc(S.cls)} ${esc(S.author||'지은이')} 지음</div></div><div class="cen" style="bottom:20mm"><div class="tp-p">${esc(S.school?S.school+' ':'')}${esc(S.cls)} 작가 프로젝트</div></div>`;break;
-  case 'toc':{const L=[];if(BOOK.preStart)L.push({k:'',t:'작가의 말',n:BOOK.preStart});S.w.forEach((w,k)=>{const st=BOOK.starts[k];if(st!=null)L.push({k:BOOK.seq[k],t:w.title||'제목 없음',n:st})});
+  case 'toc':{const L=[];if(BOOK.preStart&&S.preface.trim())L.push({k:'',t:'작가의 말',n:BOOK.preStart});S.w.forEach((w,k)=>{const st=BOOK.starts[k];if(st!=null)L.push({k:BOOK.seq[k],t:w.title||'제목 없음',n:st})});
    const half=Math.ceil(L.length/2),part=pg.part?L.slice(half):L.slice(0,half);
    let items=part.map(e=>`<div class="it"><span class="k">${e.k}</span><span class="t">${esc(e.t)}</span><span class="d"></span><span class="n">${e.n}</span></div>`).join('');
    if(!L.length&&!pg.part)items='<div class="it"><span class="t" style="opacity:.6">글을 쓰면 여기에 차례가 생겨요.</span></div>';
    const gap=half<=9?5:half<=12?3.2:half<=14?2.2:1.4;
    c=`<div class="toc" style="--tg:${gap}mm">${pg.part?'<h4 style="visibility:hidden">차례</h4>':'<h4>차례</h4>'}${items}</div>`;break}
-  case 'flow':c=`<div class="flow">${pg.html}</div>`;if(!pg.first)rh=`<div class="rh">${side==='L'?tt:esc(pg.sec)}</div>`;break;
+  case 'flow':c=`<div class="flow">${pg.html}${pg.empty&&!opt.pdf?'<p class="c" style="opacity:.45">2단계에서 작가의 말을 쓰면 여기에 들어가요.</p>':''}</div>`;if(!pg.first)rh=`<div class="rh">${side==='L'?tt:esc(pg.sec)}</div>`;break;
   case 'act':{const a=ACTS[pg.n%ACTS.length];c=`<div class="fill-h">${a[0]}<div class="fill-s">${a[1]}</div></div>`+(a[2]==='box'?'<div class="fill-box"></div>':`<div class="fill-lines">${'<i></i>'.repeat(11)}</div>`);break}
   case 'plain':break;
+  case 'enddiv':num=false;c=`<div class="dv" style="top:58mm"><div class="dvn" style="font-size:22pt">끝</div><div class="dvt" style="margin-top:8mm">${tt}</div><div class="dvl" style="margin-top:3mm">${esc(S.author||'')} 지음</div><div class="dvr"></div></div>`;break;
   case 'div':{num=false;const w=S.w[pg.wi];const sq=BOOK.seq[pg.wi];c=`<div class="dv"><div class="dvn">${sq}</div><div class="dvl">${sq}번째 이야기</div><div class="dvt">${esc(w.title||'제목 없음')}</div><div class="dvr"></div></div>`;break}
   case 'colo':{num=false;const yr=(S.date||'').slice(0,4)||String(new Date().getFullYear());
    const row=(k,v)=>`<div><b>${k}</b>｜${esc(v||'')}</div>`;const dt=S.date?fmtDate(S.date):`${yr}년 00월 00일`;const au=S.author||'저자명';
@@ -941,7 +950,9 @@ $('divAll').onclick=()=>{S.w.forEach(w=>w.div=true);drawW();persist();refresh(1)
 $('divNone').onclick=()=>{S.w.forEach(w=>w.div=false);drawW();persist();refresh(1)};
 const fsSync=()=>document.querySelectorAll('#fsBtns .tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fs===S.fs));fsSync();
 $('fsBtns').onclick=e=>{const b=e.target.closest('[data-fs]');if(!b)return;S.fs=b.dataset.fs;$('fs').value=S.fs;fsSync();persist();refresh(1)};
-$('fillPos').value=S.fillPos||'between';$('fillPos').onchange=e=>{S.fillPos=e.target.value;persist();refresh(1)};
+const fillSync=()=>{$('fillMode').value=S.fillMode||'none';$('fillerRow').hidden=(S.fillMode||'none')==='none';$('endDiv').checked=!!S.endDiv};fillSync();
+$('fillMode').onchange=e=>{S.fillMode=e.target.value;fillSync();persist();refresh(1)};
+$('endDiv').onchange=e=>{S.endDiv=e.target.checked;persist();refresh(1)};
 $('filler').value=S.filler;$('filler').onchange=e=>{S.filler=e.target.value;persist();refresh(1)};
 $('gray').checked=S.gray;$('gray').onchange=e=>{S.gray=e.target.checked;persist();renderView()};
 $('showGuide').onchange=renderView;
@@ -1012,7 +1023,7 @@ let cgT=0;['title','sub','author','cls'].forEach(k=>$(k).addEventListener('input
 
 /* 쪽수·규격 */
 function stats(){const n=BOOK.pages.length,used=S.w.filter(w=>(w.text||'').trim()).length;const fill=BOOK.pages.filter(p=>p.k==='act'||p.k==='plain').length;
- $('stats').innerHTML=`<div class="stat"><b>${n}쪽</b><span>총 쪽수 · ${n>=50?'<span class="ok">50쪽 이상 ✓</span>':'<span class="warn">50쪽 미만</span>'}</span></div><div class="stat"><b>${used}/${S.w.length}</b><span>쓴 글 ${used<S.w.length?'<span class="warn">· 빈 글은 책에서 빠져요</span>':'<span class="ok">✓</span>'}</span></div><div class="stat"><b>${fill}쪽</b><span>${S.filler==='blank'?'빈 쪽':'활동 쪽'}으로 채움</span></div><div class="stat"><b>133×194</b><span>mm · 46판 127×188 + 재단 여백 사방 3mm</span></div>`}
+ $('stats').innerHTML=`<div class="stat"><b>${n}쪽</b><span>총 쪽수 · ${n>=50?'<span class="ok">50쪽 이상 ✓</span>':'<span class="warn">50쪽 미만 · 부크크에 올리려면 글을 더 쓰거나 2단계에서 빈 쪽 채우기를 골라요</span>'}</span></div><div class="stat"><b>${used}/${S.w.length}</b><span>쓴 글 ${used<S.w.length?'<span class="warn">· 빈 글은 책에서 빠져요</span>':'<span class="ok">✓</span>'}</span></div><div class="stat"><b>${fill}쪽</b><span>${S.filler==='blank'?'빈 쪽':'활동 쪽'}으로 채움</span></div><div class="stat"><b>133×194</b><span>mm · 46판 127×188 + 재단 여백 사방 3mm</span></div>`}
 function coverInfo(){const g=coverGeo();$('spine').placeholder=String(estSpine(BOOK.pages.length));if(S.cover.spine)$('spine').value=S.cover.spine;
  $('wingW').disabled=!S.cover.wing;
  $('spineNote').innerHTML=`지금 ${BOOK.pages.length}쪽이면 책등은 약 <b>${estSpine(BOOK.pages.length)}mm</b>예요(추정). 부크크 Step 1에서 쪽수를 넣으면 나오는 책등 두께로 바꿔 넣으세요. 책등이 6mm보다 얇으면 책등 글씨는 넣지 않아요.`;
@@ -1043,7 +1054,7 @@ $('mkPdf').onclick=async()=>{if(!libsOk())return;const b=$('mkPdf');b.disabled=t
  const N=BOOK.pages.length,sc=(+$('dpi').value)/96;$('pdfProgWrap').hidden=false;
  try{const QW=PW+BLEED*2,QH=PH+BLEED*2;const doc=new jspdf.jsPDF({unit:'mm',format:[QW,QH],orientation:'portrait',compress:true});
   for(let i=0;i<N;i++){$('pdfMsg').textContent=`${i+1} / ${N}쪽 만드는 중…`;$('pdfProg').style.width=((i+1)/N*100)+'%';
-   const c=await snap(pageHTML(i,{gray:false,guide:false}),sc,S.gray);if(i)doc.addPage([QW,QH],'portrait');doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,QW,QH,undefined,'FAST')}
+   const c=await snap(pageHTML(i,{gray:false,guide:false,pdf:true}),sc,S.gray);if(i)doc.addPage([QW,QH],'portrait');doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,QW,QH,undefined,'FAST')}
   const blob=doc.output('blob');const ok=await saveFile(fname('내지.pdf'),blob);$('pdfMsg').textContent=ok?`내지 PDF ${N}쪽 완성 · 쪽 크기 ${QW}×${QH}mm (${(blob.size/1048576).toFixed(1)}MB). 부크크 '원고 등록'에 올리세요.`:'저장하지 않았어요.'}
  catch(e){console.error(e);$('pdfMsg').textContent='PDF를 만들다가 멈췄어요. 화질을 200dpi로 낮춰 다시 해 보세요.'}
  b.disabled=false};
@@ -1054,13 +1065,13 @@ $('mkCover').onclick=async()=>{if(!libsOk())return;const b=$('mkCover');b.disabl
  catch(e){console.error(e);$('coverMsg').textContent='표지를 만들다가 멈췄어요. 다시 눌러 주세요.'}b.disabled=false};
 $('mkFront').onclick=async()=>{if(!window.html2canvas){libsOk();return}const b=$('mkFront');b.disabled=true;
  try{const c=await snap(frontOnly(coverTheme()),1600/px(PW),false);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));await saveFile(fname('앞표지.jpg'),blob)}catch(e){console.error(e);toast('앞표지를 만들지 못했어요.')}b.disabled=false};
-$('printPdf').onclick=async()=>{refresh(1);await document.fonts.ready;const pr=$('printRoot');pr.innerHTML=BOOK.pages.map((_,i)=>pageHTML(i,{guide:false})).join('');
+$('printPdf').onclick=async()=>{refresh(1);await document.fonts.ready;const pr=$('printRoot');pr.innerHTML=BOOK.pages.map((_,i)=>pageHTML(i,{guide:false,pdf:true})).join('');
  let st=document.getElementById('pgsize');if(!st){st=document.createElement('style');st.id='pgsize';document.head.appendChild(st)}st.textContent=`@page{size:${PW+BLEED*2}mm ${PH+BLEED*2}mm;margin:0}`;
  document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');pr.innerHTML='';window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
  try{window.print()}catch(e){done();toast('이 화면에서는 인쇄 창을 열 수 없어요. 내지 PDF 만들기를 써 주세요.')}};
 const saveWork=()=>{S.owner=ME;return saveFile(`${ME?ME.name+'_'+ME.code:'작업'}_${(S.title||'나의책').replace(/[\\/:*?"<>|]/g,'').trim()}_작업.json`,new Blob([JSON.stringify(S)],{type:'application/json'}))};
 $('saveJson').onclick=saveWork;
-function applyState(){FIELDS.forEach(k=>$(k).value=S[k]??'');fsSync();['back','wingFront','wingBack'].forEach(k=>$(k).value=S.cover[k]||'');$('rightStart').checked=S.rightStart;$('filler').value=S.filler;$('fillPos').value=S.fillPos||'between';$('gray').checked=S.gray;$('wing').checked=S.cover.wing;$('wingW').value=S.cover.wingW;$('spine').value=S.cover.spine||'';
+function applyState(){FIELDS.forEach(k=>$(k).value=S[k]??'');fsSync();['back','wingFront','wingBack'].forEach(k=>$(k).value=S.cover[k]||'');$('rightStart').checked=S.rightStart;$('filler').value=S.filler;fillSync();$('gray').checked=S.gray;$('wing').checked=S.cover.wing;$('wingW').value=S.cover.wingW;$('spine').value=S.cover.spine||'';
   drawW();$('cauthor').value=S.cover.author||'';$('cshowCls').checked=S.cover.showCls!==false;imgPair('photo','photoPrev','photoDel',()=>S.cover.photo,v=>S.cover.photo=v);if(gridsDrawn)drawGrids();$('cauthor').placeholder=S.author||'이름';refresh(1)}
 function readJsonFile(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||!Array.isArray(o.w))throw 0;res(o)}catch(_){rej()}};fr.onerror=rej;fr.readAsText(f)})}
 async function loadFile(f){let o;try{o=await readJsonFile(f)}catch(_){toast('작업 파일이 아니에요.');return false}
