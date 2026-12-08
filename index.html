@@ -339,7 +339,7 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
       <select id="fillMode"><option value="none">빈 쪽 채우지 않기</option><option value="end">뒤쪽으로 몰아서 채우기</option><option value="between">중간중간 채우기</option></select></label>
     <label class="f" id="fillerRow"><span>채우는 쪽</span><select id="filler"><option value="activity">활동 쪽 (낙서장·친구의 한마디·다음 이야기)</option><option value="blank">무늬만 있는 빈 쪽</option></select></label>
     <label class="check"><input type="checkbox" id="endDiv"> 책 맨 끝에 뒷간지 넣기</label>
-    <div class="f"><span class="note">간지: 글과 글 사이에 넣는 그림 쪽이에요. 간지는 왼쪽 쪽에 오고, 글은 맞은편 오른쪽에서 시작해요.</span>
+    <div class="f"><span class="note">간지: 글과 글 사이에 넣는 그림 쪽이에요. 앞 글이 끝난 바로 다음 쪽에 들어가고, 글은 간지 다음 쪽에서 이어져요.</span>
       <div class="btns" style="margin-top:6px"><button class="btn alt sm" id="divAll" type="button">모든 글 앞에 간지 넣기</button><button class="btn alt sm" id="divNone" type="button">간지 모두 빼기</button></div></div>
   </div>
   <div class="btns"><a class="btn alt" href="#step-1">이전</a><a class="btn" href="#step-3">다음: 내지 디자인</a></div>
@@ -752,7 +752,7 @@ function buildBook(){
  let starts,Q,tailN=0;
  const lay=extra=>{Q=front.slice();starts=S.w.map(()=>null);let f=0;
   written.forEach(i=>{const w=S.w[i];
-   if(w.div){if((Q.length+1)%2===1)Q.push({k:'blank'});starts[i]=Q.length+1;Q.push({k:'div',wi:i})}
+   if(w.div){if(S.rightStart&&Q.length%2===1)Q.push({k:'blank'});starts[i]=Q.length+1;Q.push({k:'div',wi:i})}
    else{if(S.rightStart&&Q.length%2===1)Q.push({k:'blank'});starts[i]=Q.length+1}
    W[i].forEach((h,j)=>Q.push({k:'flow',html:h,sec:w.title,first:j===0,wi:i}));
    for(let k=0;k<(extra[i]||0);k++)Q.push({k:fk,n:f++});
