@@ -249,7 +249,7 @@ ol.guide b{font-family:Jua;font-weight:400;font-size:18px}
     </form>
     <p class="note" id="tMsg"></p>
     <div class="scroll"><table class="stack" id="tTable" style="width:100%;border-collapse:collapse;font-size:15px"></table></div>
-    <p class="note" style="margin-top:12px">번호 초기화: 쓰던 글은 그대로 두고, 학생이 다음에 로그인할 때 넣는 4자리가 새 번호가 돼요.</p>
+    <p class="note" style="margin-top:12px">내지·표지: 학생이 마지막으로 저장한 작업으로 부크크용 PDF를 만들어 받아요(내지는 50쪽에 1~2분). 번호 초기화: 쓰던 글은 그대로 두고, 학생이 다음에 로그인할 때 넣는 4자리가 새 번호가 돼요.</p>
   </div>
 </div>
 <div class="modal" id="modal" hidden><div class="mcard"><p id="mText"></p><div class="btns" style="justify-content:flex-end"><button class="btn alt" id="mNo" type="button">취소</button><button class="btn" id="mYes" type="button">확인</button></div></div></div>
@@ -1051,18 +1051,20 @@ async function saveFile(name,blob){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}
 const fname=ext=>`${(S.title||'나의책').replace(/[\\/:*?"<>|]/g,'').trim()}_${S.author||'작가'}_${ext}`;
 function libsOk(){if(!window.html2canvas||!window.jspdf){toast('PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');return false}return true}
-$('mkPdf').onclick=async()=>{if(!libsOk())return;const b=$('mkPdf');b.disabled=true;refresh(1);await document.fonts.ready;refresh(1);
- const N=BOOK.pages.length,sc=(+$('dpi').value)/96;$('pdfProgWrap').hidden=false;
- try{const QW=PW+BLEED*2,QH=PH+BLEED*2;const doc=new jspdf.jsPDF({unit:'mm',format:[QW,QH],orientation:'portrait',compress:true});
-  for(let i=0;i<N;i++){$('pdfMsg').textContent=`${i+1} / ${N}쪽 만드는 중…`;$('pdfProg').style.width=((i+1)/N*100)+'%';
-   const c=await snap(pageHTML(i,{gray:false,guide:false,pdf:true}),sc,S.gray);if(i)doc.addPage([QW,QH],'portrait');doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,QW,QH,undefined,'FAST')}
-  const blob=doc.output('blob');const ok=await saveFile(fname('내지.pdf'),blob);$('pdfMsg').textContent=ok?`내지 PDF ${N}쪽 완성 · 쪽 크기 ${QW}×${QH}mm (${(blob.size/1048576).toFixed(1)}MB). 부크크 '원고 등록'에 올리세요.`:'저장하지 않았어요.'}
+async function innerPdfBlob(onProg){refresh(1);await document.fonts.ready;refresh(1);await document.fonts.ready;
+ const N=BOOK.pages.length,sc=(+$('dpi').value)/96,QW=PW+BLEED*2,QH=PH+BLEED*2;const doc=new jspdf.jsPDF({unit:'mm',format:[QW,QH],orientation:'portrait',compress:true});
+ for(let i=0;i<N;i++){onProg&&onProg(i+1,N);const c=await snap(pageHTML(i,{gray:false,guide:false,pdf:true}),sc,S.gray);if(i)doc.addPage([QW,QH],'portrait');doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,QW,QH,undefined,'FAST')}
+ return {blob:doc.output('blob'),N,QW,QH}}
+async function coverPdfBlob(){refresh(1);await document.fonts.ready;refresh(1);const g=coverGeo();const c=await snap(coverHTML({guide:false}),300/96,false);
+ const doc=new jspdf.jsPDF({unit:'mm',format:[g.W,g.H],orientation:'landscape'});doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,g.W,g.H,undefined,'FAST');return {blob:doc.output('blob'),g}}
+$('mkPdf').onclick=async()=>{if(!libsOk())return;const b=$('mkPdf');b.disabled=true;$('pdfProgWrap').hidden=false;
+ try{const r=await innerPdfBlob((i,N)=>{$('pdfMsg').textContent=`${i} / ${N}쪽 만드는 중…`;$('pdfProg').style.width=(i/N*100)+'%'});
+  const ok=await saveFile(fname('내지.pdf'),r.blob);$('pdfMsg').textContent=ok?`내지 PDF ${r.N}쪽 완성 · 쪽 크기 ${r.QW}×${r.QH}mm (${(r.blob.size/1048576).toFixed(1)}MB). 부크크 '원고 등록'에 올리세요.`:'저장하지 않았어요.'}
  catch(e){console.error(e);$('pdfMsg').textContent='PDF를 만들다가 멈췄어요. 화질을 200dpi로 낮춰 다시 해 보세요.'}
  b.disabled=false};
 $('mkCover').onclick=async()=>{if(!libsOk())return;const b=$('mkCover');b.disabled=true;$('coverMsg').textContent='표지 만드는 중…';
- try{refresh(1);const g=coverGeo();const c=await snap(coverHTML({guide:false}),300/96,false);
-  const doc=new jspdf.jsPDF({unit:'mm',format:[g.W,g.H],orientation:'landscape'});doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,g.W,g.H,undefined,'FAST');
-  const ok=await saveFile(fname('표지.pdf'),doc.output('blob'));$('coverMsg').textContent=ok?`표지 PDF 완성: ${g.W.toFixed(2)} × ${g.H}mm (책등 ${g.s}mm${g.wing?', 날개 '+g.ww+'mm':''})`:'저장하지 않았어요.'}
+ try{const r=await coverPdfBlob();const g=r.g;
+  const ok=await saveFile(fname('표지.pdf'),r.blob);$('coverMsg').textContent=ok?`표지 PDF 완성: ${g.W.toFixed(2)} × ${g.H}mm (책등 ${g.s}mm${g.wing?', 날개 '+g.ww+'mm':''})`:'저장하지 않았어요.'}
  catch(e){console.error(e);$('coverMsg').textContent='표지를 만들다가 멈췄어요. 다시 눌러 주세요.'}b.disabled=false};
 $('mkFront').onclick=async()=>{if(!window.html2canvas){libsOk();return}const b=$('mkFront');b.disabled=true;
  try{const c=await snap(frontOnly(coverTheme()),1600/px(PW),false);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));await saveFile(fname('앞표지.jpg'),blob)}catch(e){console.error(e);toast('앞표지를 만들지 못했어요.')}b.disabled=false};
@@ -1109,13 +1111,25 @@ const tErr=e=>({pw:'비밀번호가 맞지 않아요.',nopw:'Apps Script 코드�
 async function tLoad(){$('tMsg').textContent='불러오는 중…';
  try{const r=await api('t_list',{pw:TPW});if(!r.ok){$('tMsg').textContent=tErr(r.error);$('tTable').innerHTML='';return}
   $('tMsg').textContent=`학생 ${r.list.length}명`;
-  $('tTable').innerHTML='<thead><tr><th>이름</th><th>책 제목</th><th>쓴 글</th><th>마지막 저장</th><th>번호</th><th></th></tr></thead><tbody>'+r.list.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.title)}</td><td class="n">${x.written}/${x.total}</td><td class="n">${fmtT(x.savedAt)}</td><td>${x.locked?'정해짐':'<span class="ok">초기화됨</span>'}</td><td><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn alt sm" type="button" data-reset="${esc(x.name)}"${x.locked?'':' disabled'}>번호 초기화</button><button class="btn alt sm" type="button" data-get="${esc(x.name)}">작업 파일</button></div></td></tr>`).join('')+'</tbody>'}
+  $('tTable').innerHTML='<thead><tr><th>이름</th><th>책 제목</th><th>쓴 글</th><th>마지막 저장</th><th>번호</th><th></th></tr></thead><tbody>'+r.list.map(x=>`<tr><td><b>${esc(x.name)}</b><div class="btns" style="margin:4px 0 0;flex-wrap:nowrap"><button class="btn pen sm" type="button" data-pdf="in" data-n="${esc(x.name)}">내지</button><button class="btn pen sm" type="button" data-pdf="cv" data-n="${esc(x.name)}">표지</button></div></td><td>${esc(x.title)}</td><td class="n">${x.written}/${x.total}</td><td class="n">${fmtT(x.savedAt)}</td><td>${x.locked?'정해짐':'<span class="ok">초기화됨</span>'}</td><td><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn alt sm" type="button" data-reset="${esc(x.name)}"${x.locked?'':' disabled'}>번호 초기화</button><button class="btn alt sm" type="button" data-get="${esc(x.name)}">작업 파일</button></div></td></tr>`).join('')+'</tbody>'}
  catch(e){$('tMsg').textContent='선생님 드라이브에 연결하지 못했어요. 인터넷을 확인해 주세요.'}}
 if(CLOUD){$('tOpen').hidden=false}
 $('tOpen').onclick=()=>{$('tPanel').hidden=false;setTimeout(()=>$('tPw').focus(),50)};
 $('tClose').onclick=()=>{$('tPanel').hidden=true;TPW='';$('tPw').value='';$('tTable').innerHTML='';$('tMsg').textContent=''};
 $('tForm').addEventListener('submit',e=>{e.preventDefault();TPW=$('tPw').value;tLoad()});
-$('tTable').addEventListener('click',async e=>{const rb=e.target.closest('[data-reset]'),gb=e.target.closest('[data-get]');
+let tBusy=false;
+async function teacherPdf(name,kind){if(tBusy||!libsOk())return;tBusy=true;document.querySelectorAll('#tTable button').forEach(x=>x.disabled=true);
+ const keep=S,keepView=view;const label=kind==='in'?'내지':'표지';
+ try{$('tMsg').textContent=`${name} 학생의 작업을 불러오는 중…`;const r=await api('t_get',{pw:TPW,name});if(!r.ok){toast(tErr(r.error));return}
+  S=norm(r.data);buildBook();
+  const nm=`${name}_${(S.title||'나의책').replace(/[\\/:*?"<>|]/g,'').trim()}_${label}.pdf`;let out;
+  if(kind==='in'){out=await innerPdfBlob((i,N)=>{$('tMsg').textContent=`${name} 학생 내지 PDF ${i} / ${N}쪽 만드는 중…`})}
+  else{$('tMsg').textContent=`${name} 학생 표지 PDF 만드는 중…`;out=await coverPdfBlob()}
+  const ok=await saveFile(nm,out.blob);$('tMsg').textContent=ok?`${name} 학생 ${label} PDF를 받았어요${kind==='in'?` (${out.N}쪽)`:''}.`:'저장하지 않았어요.'}
+ catch(err){console.error(err);$('tMsg').textContent=`${name} 학생 ${label} PDF를 만들지 못했어요. 다시 눌러 주세요.`}
+ finally{S=keep;applyState();view=keepView;tBusy=false;document.querySelectorAll('#tTable button').forEach(x=>{x.disabled=x.hasAttribute('data-reset')&&x.closest('tr').querySelector('td:nth-child(5) .ok')?true:false})}}
+$('tTable').addEventListener('click',async e=>{const pb=e.target.closest('[data-pdf]');if(pb){teacherPdf(pb.dataset.n,pb.dataset.pdf);return}
+ const rb=e.target.closest('[data-reset]'),gb=e.target.closest('[data-get]');
  if(rb){const n=rb.dataset.reset;if(!await ask(`${n} 학생의 고유번호를 초기화할까요? 쓴 글은 그대로 남고, 다음에 로그인할 때 넣는 번호가 새 번호가 돼요.`,'초기화'))return;
   try{const r=await api('t_reset',{pw:TPW,name:n});toast(r.ok?`${n} 학생의 번호를 초기화했어요.`:tErr(r.error))}catch(_){toast('연결하지 못했어요.')}tLoad()}
  if(gb){const n=gb.dataset.get;try{const r=await api('t_get',{pw:TPW,name:n});if(!r.ok){toast(tErr(r.error));return}
